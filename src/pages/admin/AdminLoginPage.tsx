@@ -32,7 +32,7 @@ export function AdminLoginPage() {
             HIMA K3 Admin
           </h1>
           <p className="mt-4 max-w-md text-[14px] leading-relaxed text-[#A1A1AA]">
-            Pusat kendali layanan internal & eksternal, Auto-Design Feeds Media Partner, Editor Berita, dan manajemen data {branding.cabinetName}.
+            Pusat kendali layanan internal & eksternal, Manajemen Konten, dan data pengurus {branding.cabinetName}.
           </p>
         </div>
 

@@ -26,8 +26,12 @@ interface AppContextValue {
   updateBranding: (patch: Partial<BrandingSettings>) => void;
   pengurus: Pengurus[];
   addPengurus: (item: Omit<Pengurus, 'id'>) => void;
+  updatePengurus: (id: string, patch: Partial<Pengurus>) => void;
+  deletePengurus: (id: string) => void;
   prokers: ProkerItem[];
   addProker: (item: Omit<ProkerItem, 'id'>) => void;
+  updateProker: (id: string, patch: Partial<ProkerItem>) => void;
+  deleteProker: (id: string) => void;
   news: NewsArticle[];
   saveNewsArticle: (article: NewsArticle) => void;
   deleteNewsArticle: (id: string) => void;
@@ -224,10 +228,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     syncDoc('pengurus', next.id, next);
   };
 
+  const updatePengurus = (id: string, patch: Partial<Pengurus>) => {
+    setPengurus((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const updated = { ...p, ...patch };
+        syncDoc('pengurus', id, updated, true);
+        return updated;
+      })
+    );
+  };
+
+  const deletePengurus = (id: string) => {
+    setPengurus((prev) => prev.filter((p) => p.id !== id));
+    removeDoc('pengurus', id);
+  };
+
   const addProker = (item: Omit<ProkerItem, 'id'>) => {
     const next: ProkerItem = { ...item, id: `pr-${Date.now()}` };
     setProkers((prev) => [next, ...prev]);
     syncDoc('prokers', next.id, next);
+  };
+
+  const updateProker = (id: string, patch: Partial<ProkerItem>) => {
+    setProkers((prev) =>
+      prev.map((pr) => {
+        if (pr.id !== id) return pr;
+        const updated = { ...pr, ...patch };
+        syncDoc('prokers', id, updated, true);
+        return updated;
+      })
+    );
+  };
+
+  const deleteProker = (id: string) => {
+    setProkers((prev) => prev.filter((pr) => pr.id !== id));
+    removeDoc('prokers', id);
   };
 
   const saveNewsArticle = (article: NewsArticle) => {
@@ -362,8 +398,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateBranding,
         pengurus,
         addPengurus,
+        updatePengurus,
+        deletePengurus,
         prokers,
         addProker,
+        updateProker,
+        deleteProker,
         news,
         saveNewsArticle,
         deleteNewsArticle,

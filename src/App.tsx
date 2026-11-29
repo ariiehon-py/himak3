@@ -56,11 +56,6 @@ const AdminBrandingPage = lazy(() =>
 const AdminOprecPage = lazy(() =>
   import('./pages/admin/AdminOprecPage').then((m) => ({ default: m.AdminOprecPage }))
 );
-const AdminAutoDesignMedpartPage = lazy(() =>
-  import('./pages/admin/AdminAutoDesignMedpartPage').then((m) => ({
-    default: m.AdminAutoDesignMedpartPage,
-  }))
-);
 const AdminBeritaEditorPage = lazy(() =>
   import('./pages/admin/AdminBeritaEditorPage').then((m) => ({
     default: m.AdminBeritaEditorPage,
@@ -117,7 +112,6 @@ export default function App() {
               <Route path="konten" element={<AdminKontenPage />} />
               <Route path="konten/berita/baru" element={<AdminBeritaEditorPage />} />
               <Route path="konten/berita/edit/:id" element={<AdminBeritaEditorPage />} />
-              <Route path="studio/medpart" element={<AdminAutoDesignMedpartPage />} />
               <Route path="branding" element={<AdminBrandingPage />} />
               <Route path="oprec" element={<AdminOprecPage />} />
             </Route>

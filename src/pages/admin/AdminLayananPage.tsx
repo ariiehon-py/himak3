@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, Copy, MagicWand, X } from '@phosphor-icons/react';
+import { ArrowUpRight, Copy, X } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
 import type { ServiceTicket, TicketStatus, TicketType } from '../../types';
 
@@ -139,29 +138,20 @@ export function AdminLayananPage() {
             )}
           </div>
 
-          {selected.type === 'MP' && (
+          {selected.type === 'MP' && selected.caption && (
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                to={`/admin/studio/medpart?ticket=${selected.id}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0E0E10] px-4 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(selected.caption || '');
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1800);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0D0D0F]"
               >
-                <MagicWand size={14} className="text-brand-accent" />
-                <span>Buka di Auto-Design Medpart</span>
-              </Link>
-              {selected.caption && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(selected.caption || '');
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1800);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0D0D0F]"
-                >
-                  <Copy size={14} />
-                  <span>{copied ? 'Tersalin ✓' : 'Salin Caption'}</span>
-                </button>
-              )}
+                <Copy size={14} />
+                <span>{copied ? 'Tersalin ✓' : 'Salin Caption'}</span>
+              </button>
             </div>
           )}
 

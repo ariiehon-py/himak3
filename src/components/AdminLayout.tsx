@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
   ArrowUpRight,
-  Article,
   Files,
   List,
-  MagicWand,
   Palette,
   SignOut,
   SquaresFour,
@@ -42,11 +40,6 @@ export function AdminLayout() {
     { to: '/admin/oprec', label: 'Oprec & Users RBAC', icon: UsersThree },
   ];
 
-  const navStudio = [
-    { to: '/admin/studio/medpart', label: 'Auto-Design Medpart', icon: MagicWand },
-    { to: '/admin/konten/berita/baru', label: 'Editor Berita & Artikel', icon: Article },
-  ];
-
   const renderSidebarContent = (onNavigate?: () => void) => (
     <>
       <div>
@@ -70,7 +63,9 @@ export function AdminLayout() {
         <nav aria-label="Navigasi utama admin" className="mt-7 space-y-1">
           {navMain.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.to;
+            const active =
+              pathname === item.to ||
+              (item.to === '/admin/konten' && pathname.startsWith('/admin/konten'));
             return (
               <Link
                 key={item.to}
@@ -95,31 +90,6 @@ export function AdminLayout() {
                     {item.badge}
                   </span>
                 )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <p className="mt-7 px-3 text-[11px] font-semibold uppercase text-[#52525B]">
-          AUTO-DESIGN & PUBLISHING
-        </p>
-        <nav aria-label="Navigasi studio admin" className="mt-2 space-y-1">
-          {navStudio.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.to;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={onNavigate}
-                className={`flex min-h-[42px] items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#0E0E10] text-white'
-                    : 'text-[#52525B] hover:bg-white hover:text-[#0D0D0F]'
-                }`}
-              >
-                <Icon size={16} />
-                <span>{item.label}</span>
               </Link>
             );
           })}

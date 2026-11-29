@@ -64,7 +64,7 @@ export function AdminDashboardPage() {
           <p className="mt-2 text-[36px] leading-none font-semibold text-[#0D0D0F]">
             {String(mpCount).padStart(2, '0')}
           </p>
-          <p className="mt-2 text-[12px] text-[#71717A]">Siap masuk Auto-Design Feeds</p>
+          <p className="mt-2 text-[12px] text-[#52525B]">Antrean verifikasi & publikasi</p>
         </div>
         <div className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
           <p className="text-[12px] text-[#52525B]">Request Desain (#DES)</p>
