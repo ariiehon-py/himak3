@@ -53,40 +53,25 @@ export function BankMateriPage() {
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className={`group flex h-full flex-col justify-between rounded-[20px] p-7 transition-all ${
-                idx === 0
-                  ? 'bg-[#0E0E10] text-white hover:bg-[#161618]'
-                  : 'border border-[#E4E4E7] bg-[#F5F5F5] text-[#0D0D0F] hover:bg-white hover:shadow-lg hover:shadow-black/[0.04]'
-              }`}
+              className="group flex h-full flex-col justify-between rounded-[20px] border border-[#E4E4E7] bg-white p-7 text-[#0D0D0F] transition-all duration-300 hover:border-[#0E0E10] hover:bg-[#0E0E10] hover:text-white hover:shadow-xl hover:shadow-black/10 active:border-[#0E0E10] active:bg-[#0E0E10] active:text-white focus-visible:border-[#0E0E10] focus-visible:bg-[#0E0E10] focus-visible:text-white"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span
-                    className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase"
-                    style={{ color: idx === 0 ? 'var(--brand-accent)' : 'var(--brand-primary)' }}
-                  >
+                  <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase text-brand-primary transition-colors duration-300 group-hover:text-brand-accent group-active:text-brand-accent group-focus-visible:text-brand-accent">
                     <Books size={16} />
                     ARSIP ANGKATAN {item.year}
                   </span>
                   <ArrowUpRight
                     size={18}
-                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   />
                 </div>
                 <h2 className="mt-4 text-[26px] font-semibold">{item.label}</h2>
-                <p
-                  className={`mt-2 text-[13px] leading-relaxed ${
-                    idx === 0 ? 'text-[#A1A1AA]' : 'text-[#52525B]'
-                  }`}
-                >
+                <p className="mt-2 text-[13px] leading-relaxed text-[#52525B] transition-colors duration-300 group-hover:text-[#A1A1AA] group-active:text-[#A1A1AA] group-focus-visible:text-[#A1A1AA]">
                   {item.description}
                 </p>
               </div>
-              <p
-                className={`mt-6 text-[12px] font-semibold ${
-                  idx === 0 ? 'text-white' : 'text-[#0D0D0F]'
-                }`}
-              >
+              <p className="mt-6 text-[12px] font-semibold text-[#0D0D0F] transition-colors duration-300 group-hover:text-white group-active:text-white group-focus-visible:text-white">
                 Buka Google Drive {item.year} ↗
               </p>
             </a>
