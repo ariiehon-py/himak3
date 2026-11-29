@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle, PaintBrush } from '@phosphor-icons/react';
+import { ArrowUpRight, CheckCircle } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { DEPARTMENTS } from '../data/seedData';
-import { MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
+import { useGsapAnimations } from '../components/MotionPrimitives';
 import type { ServiceTicket } from '../types';
 
 export function ReqDesainPage() {
@@ -52,22 +52,6 @@ export function ReqDesainPage() {
           Formulir pengajuan publikasi visual, poster, feeds Instagram, sertifikat, dan dokumentasi video untuk seluruh departemen.
         </p>
       </div>
-
-      <MotionCard hoverLift={-2} className="mt-8 rounded-2xl bg-[#0E0E10] p-6 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span
-            className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase"
-            style={{ color: 'var(--brand-accent)' }}
-          >
-            <PaintBrush size={15} />
-            KETENTUAN WAKTU · MINIMAL H-7 SEBELUM TANGGAL TAYANG
-          </span>
-          <span className="text-[11px] text-[#A1A1AA]">SOP MEDINFO · KABINET ADYANALA</span>
-        </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-[#A1A1AA]">
-          • Pengajuan kurang dari H-7 berisiko masuk antrean prioritas rendah. • Wajib menyiapkan copywriting final dan tautan Google Drive aset (logo, foto narasumber, referensi visual) yang terbuka untuk publik.
-        </p>
-      </MotionCard>
 
       {created ? (
         <div className="mt-8 rounded-[20px] bg-[#0E0E10] p-8 text-white">
