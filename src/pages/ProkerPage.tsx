@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { MagnifyingGlass } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { DEPARTMENTS } from '../data/seedData';
+import { CARD_SPRING, MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
 import type { DepartmentKey } from '../types';
 
 const UPCOMING_AGENDA = [
@@ -43,6 +45,9 @@ export function ProkerPage() {
   const { prokers, branding } = useApp();
   const [activeDept, setActiveDept] = useState<'Semua' | DepartmentKey>('Semua');
   const [query, setQuery] = useState('');
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useGsapAnimations(pageRef);
 
   const filtered = prokers.filter((p) => {
     const matchDept = activeDept === 'Semua' || p.dept === activeDept;
@@ -54,8 +59,8 @@ export function ProkerPage() {
   });
 
   return (
-    <div className="mx-auto max-w-[1440px] px-6 py-16 lg:px-12">
-      <div className="max-w-2xl">
+    <div ref={pageRef} className="mx-auto max-w-[1440px] px-6 py-16 lg:px-12">
+      <div data-gsap="hero-item" className="max-w-2xl">
         <p className="text-[12px] font-medium uppercase text-[#52525B]">
           [01] AGENDA & PROGRAM KERJA · {branding.cabinetName.toUpperCase()}
         </p>
@@ -68,7 +73,7 @@ export function ProkerPage() {
       </div>
 
       {/* Dark Upcoming Calendar Card (Matches FigCraft 02C) */}
-      <div className="mt-10 rounded-[24px] bg-[#0E0E10] p-7 text-white lg:p-10">
+      <div data-gsap="reveal" className="mt-10 rounded-[24px] bg-[#0E0E10] p-7 text-white lg:p-10">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#27272A] pb-6">
           <div>
             <p className="text-[11px] font-semibold uppercase" style={{ color: 'var(--brand-accent)' }}>
@@ -81,7 +86,7 @@ export function ProkerPage() {
           </p>
         </div>
 
-        <div className="divide-y divide-[#27272A]">
+        <div data-gsap="stagger" className="divide-y divide-[#27272A]">
           {UPCOMING_AGENDA.map((item) => (
             <div
               key={item.idx}
@@ -117,26 +122,40 @@ export function ProkerPage() {
           <button
             type="button"
             onClick={() => setActiveDept('Semua')}
-            className={`cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
+            className={`relative cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
               activeDept === 'Semua'
-                ? 'bg-[#0D0D0F] text-white'
+                ? 'text-white'
                 : 'border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F5F5F5]'
             }`}
           >
-            Semua
+            {activeDept === 'Semua' && (
+              <motion.span
+                layoutId="proker-dept-pill"
+                transition={CARD_SPRING}
+                className="absolute inset-0 rounded-full bg-[#0D0D0F]"
+              />
+            )}
+            <span className="relative z-10">Semua</span>
           </button>
           {DEPARTMENTS.map((d) => (
             <button
               key={d.key}
               type="button"
               onClick={() => setActiveDept(d.key)}
-              className={`cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
+              className={`relative cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
                 activeDept === d.key
-                  ? 'bg-[#0D0D0F] text-white'
+                  ? 'text-white'
                   : 'border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F5F5F5]'
               }`}
             >
-              {d.shortName}
+              {activeDept === d.key && (
+                <motion.span
+                  layoutId="proker-dept-pill"
+                  transition={CARD_SPRING}
+                  className="absolute inset-0 rounded-full bg-[#0D0D0F]"
+                />
+              )}
+              <span className="relative z-10">{d.shortName}</span>
             </button>
           ))}
         </div>
@@ -163,10 +182,11 @@ export function ProkerPage() {
       </div>
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((item) => (
-          <div
+        {filtered.map((item, idx) => (
+          <MotionCard
             key={item.id}
-            className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-6 transition-colors hover:bg-[#F5F5F5]/60"
+            delay={Math.min(idx * 0.04, 0.28)}
+            className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-6 transition-colors hover:border-[#D4D4D8] hover:bg-[#F5F5F5]/60 hover:shadow-lg hover:shadow-black/[0.04]"
           >
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -193,7 +213,7 @@ export function ProkerPage() {
             <p className="mt-6 border-t border-[#E4E4E7] pt-4 text-[12px] font-medium text-[#71717A]">
               Jadwal: {item.timeline}
             </p>
-          </div>
+          </MotionCard>
         ))}
       </div>
     </div>

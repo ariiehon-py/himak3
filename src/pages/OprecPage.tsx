@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowUpRight, CheckCircle, LockKey } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { DEPARTMENTS } from '../data/seedData';
+import { MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
 import type { DepartmentKey } from '../types';
 
 export function OprecPage() {
   const { branding, submitOprec } = useApp();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useGsapAnimations(pageRef);
   const [name, setName] = useState('');
   const [nim, setNim] = useState('');
   const [angkatan, setAngkatan] = useState('2025');
@@ -23,19 +26,21 @@ export function OprecPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[960px] px-6 py-16">
-      <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
-        [INTERNAL · PSDM] OPEN RECRUITMENT PENGURUS
-      </p>
-      <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
-        Portal Oprec HIMA K3.
-      </h1>
-      <p className="mt-2 text-[15px] text-[#52525B]">
-        Bergabung bersama {branding.cabinetName} untuk berkontribusi nyata di Program Studi D-IV K3 UNAIR.
-      </p>
+    <div ref={pageRef} className="mx-auto max-w-[960px] px-6 py-16">
+      <div data-gsap="hero-item">
+        <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
+          [INTERNAL · PSDM] OPEN RECRUITMENT PENGURUS
+        </p>
+        <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
+          Portal Oprec HIMA K3.
+        </h1>
+        <p className="mt-2 text-[15px] text-[#52525B]">
+          Bergabung bersama {branding.cabinetName} untuk berkontribusi nyata di Program Studi D-IV K3 UNAIR.
+        </p>
+      </div>
 
       {!branding.oprecOpen ? (
-        <div className="mt-10 rounded-[20px] bg-[#0E0E10] p-10 text-center text-white">
+        <MotionCard hoverLift={0} className="mt-10 rounded-[20px] bg-[#0E0E10] p-10 text-center text-white">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#161618] text-brand-accent">
             <LockKey size={22} />
           </div>
@@ -43,7 +48,7 @@ export function OprecPage() {
           <p className="mx-auto mt-2 max-w-md text-[14px] text-[#A1A1AA]">
             Pendaftaran pengurus baru HIMA K3 UNAIR belum dibuka saat ini. Pantau informasi resmi di Instagram @himak3unair.
           </p>
-        </div>
+        </MotionCard>
       ) : done ? (
         <div className="mt-10 rounded-[20px] bg-[#0E0E10] p-8 text-white">
           <div className="flex items-center gap-2 text-brand-accent">

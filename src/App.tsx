@@ -1,8 +1,11 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import { AppProvider } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { ScrollProgressBar, SmoothScroll } from './components/SmoothScroll';
+import { PageTransition } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
 
 const AdminLayout = lazy(() =>
@@ -73,10 +76,13 @@ function RouteFallback() {
 function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white">
+      <ScrollProgressBar />
       <Navbar />
       <main className="flex-1">
         <Suspense fallback={<RouteFallback />}>
-          <Outlet />
+          <PageTransition>
+            <Outlet />
+          </PageTransition>
         </Suspense>
       </main>
       <Footer />
@@ -86,40 +92,43 @@ function PublicLayout() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <BrowserRouter>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route element={<PublicLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/berita/:slug" element={<NewsDetailPage />} />
-              <Route path="/proker" element={<ProkerPage />} />
-              <Route path="/pengurus" element={<PengurusPage />} />
-              <Route path="/internal/pengaduan" element={<PengaduanPage />} />
-              <Route path="/internal/req-desain" element={<ReqDesainPage />} />
-              <Route path="/internal/bank-materi" element={<BankMateriPage />} />
-              <Route path="/internal/oprec" element={<OprecPage />} />
-              <Route path="/eksternal/medpart" element={<MedpartPage />} />
-              <Route path="/eksternal/stuban" element={<StubanPage />} />
-              <Route path="/cek-status" element={<CekStatusPage />} />
-            </Route>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <BrowserRouter>
+          <SmoothScroll />
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/berita/:slug" element={<NewsDetailPage />} />
+                <Route path="/proker" element={<ProkerPage />} />
+                <Route path="/pengurus" element={<PengurusPage />} />
+                <Route path="/internal/pengaduan" element={<PengaduanPage />} />
+                <Route path="/internal/req-desain" element={<ReqDesainPage />} />
+                <Route path="/internal/bank-materi" element={<BankMateriPage />} />
+                <Route path="/internal/oprec" element={<OprecPage />} />
+                <Route path="/eksternal/medpart" element={<MedpartPage />} />
+                <Route path="/eksternal/stuban" element={<StubanPage />} />
+                <Route path="/cek-status" element={<CekStatusPage />} />
+              </Route>
 
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<Navigate to="/admin/dashboard" replace />} />
-              <Route path="dashboard" element={<AdminDashboardPage />} />
-              <Route path="layanan" element={<AdminLayananPage />} />
-              <Route path="konten" element={<AdminKontenPage />} />
-              <Route path="konten/berita/baru" element={<AdminBeritaEditorPage />} />
-              <Route path="konten/berita/edit/:id" element={<AdminBeritaEditorPage />} />
-              <Route path="branding" element={<AdminBrandingPage />} />
-              <Route path="oprec" element={<AdminOprecPage />} />
-            </Route>
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboardPage />} />
+                <Route path="layanan" element={<AdminLayananPage />} />
+                <Route path="konten" element={<AdminKontenPage />} />
+                <Route path="konten/berita/baru" element={<AdminBeritaEditorPage />} />
+                <Route path="konten/berita/edit/:id" element={<AdminBeritaEditorPage />} />
+                <Route path="branding" element={<AdminBrandingPage />} />
+                <Route path="oprec" element={<AdminOprecPage />} />
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-    </AppProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AppProvider>
+    </MotionConfig>
   );
 }

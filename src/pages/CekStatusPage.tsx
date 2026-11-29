@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, MagnifyingGlass, Ticket } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
+import { MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
 
 const STEPS = ['Antre Verifikasi', 'Diproses', 'Review & Revisi', 'Selesai'];
 
@@ -11,6 +12,9 @@ export function CekStatusPage() {
   const initialCode = params.get('code') || '';
   const [query, setQuery] = useState(initialCode);
   const [searched, setSearched] = useState(initialCode);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useGsapAnimations(pageRef);
 
   const normalized = searched.trim().replace(/^#/, '').toLowerCase();
   const found = normalized
@@ -28,8 +32,8 @@ export function CekStatusPage() {
     : 0;
 
   return (
-    <div className="mx-auto max-w-[920px] px-6 py-16">
-      <div className="text-center">
+    <div ref={pageRef} className="mx-auto max-w-[920px] px-6 py-16">
+      <div data-gsap="hero-item" className="text-center">
         <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
           [LAYANAN HIMA K3] CEK STATUS PENGAJUAN
         </p>
@@ -42,6 +46,7 @@ export function CekStatusPage() {
       </div>
 
       <form
+        data-gsap="hero-item"
         onSubmit={(e) => {
           e.preventDefault();
           setSearched(query);
@@ -89,7 +94,7 @@ export function CekStatusPage() {
       )}
 
       {found ? (
-        <div className="mt-10 overflow-hidden rounded-[22px] border border-[#E4E4E7] bg-white">
+        <MotionCard hoverLift={0} className="mt-10 overflow-hidden rounded-[22px] border border-[#E4E4E7] bg-white">
           <div className="bg-[#0E0E10] p-7 text-white sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -193,7 +198,7 @@ export function CekStatusPage() {
               </p>
             </div>
           </div>
-        </div>
+        </MotionCard>
       ) : searched.trim() ? (
         <div className="mt-10 rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-10 text-center">
           <p className="text-[15px] font-semibold text-[#0D0D0F]">

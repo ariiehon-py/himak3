@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Cake, CalendarBlank, CheckCircle } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
+import { MotionCard } from '../../components/MotionPrimitives';
 
 function getUpcomingBirthdays(
   list: { id: string; name: string; role: string; dept: string; birthday: string }[]
@@ -86,28 +87,28 @@ export function AdminDashboardPage() {
 
       {/* 4 Stat Cards */}
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
+        <MotionCard delay={0} className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
           <p className="text-[12px] text-[#52525B]">Tiket layanan aktif</p>
           <p className="mt-2 text-[36px] leading-none font-semibold text-[#0D0D0F]">
             {String(activeCount).padStart(2, '0')}
           </p>
           <p className="mt-2 text-[12px] font-medium text-brand-primary">Total {tickets.length} tiket masuk</p>
-        </div>
-        <div className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
+        </MotionCard>
+        <MotionCard delay={0.05} className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
           <p className="text-[12px] text-[#52525B]">Media Partner (#MP)</p>
           <p className="mt-2 text-[36px] leading-none font-semibold text-[#0D0D0F]">
             {String(mpCount).padStart(2, '0')}
           </p>
           <p className="mt-2 text-[12px] text-[#52525B]">Antrean verifikasi & publikasi</p>
-        </div>
-        <div className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
+        </MotionCard>
+        <MotionCard delay={0.1} className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
           <p className="text-[12px] text-[#52525B]">Request Desain (#DES)</p>
           <p className="mt-2 text-[36px] leading-none font-semibold text-[#0D0D0F]">
             {String(desCount).padStart(2, '0')}
           </p>
           <p className="mt-2 text-[12px] text-[#71717A]">SLA standar H-7 Medinfo</p>
-        </div>
-        <div className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
+        </MotionCard>
+        <MotionCard delay={0.15} className="rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5">
           <p className="text-[12px] text-[#52525B]">Pendaftar Oprec 2026</p>
           <p className="mt-2 text-[36px] leading-none font-semibold text-[#0D0D0F]">
             {String(oprecApplicants.length).padStart(2, '0')}
@@ -115,7 +116,7 @@ export function AdminDashboardPage() {
           <p className="mt-2 text-[12px] font-medium text-brand-primary">
             ● {branding.oprecOpen ? 'Portal Oprec Dibuka' : 'Portal Ditutup'}
           </p>
-        </div>
+        </MotionCard>
       </div>
 
       {/* Main Split: Recent Tickets & Upcoming Birthdays */}

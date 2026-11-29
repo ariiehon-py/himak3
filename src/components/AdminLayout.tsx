@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   Files,
@@ -12,6 +13,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
+import { EDITORIAL_EASE, PageTransition } from './MotionPrimitives';
 
 export function AdminLayout() {
   const { currentAdmin, logoutAdmin, tickets } = useApp();
@@ -147,17 +149,30 @@ export function AdminLayout() {
       </header>
 
       {/* Mobile Slide-Over Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu Admin">
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="relative z-10 flex w-[280px] max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-[#E4E4E7] bg-[#F5F5F5] p-5">
-            {renderSidebarContent(() => setMobileOpen(false))}
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu Admin">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.aside
+              data-lenis-prevent
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.32, ease: EDITORIAL_EASE }}
+              className="relative z-10 flex w-[280px] max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-[#E4E4E7] bg-[#F5F5F5] p-5"
+            >
+              {renderSidebarContent(() => setMobileOpen(false))}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Desktop Sidebar */}
       <aside className="hidden w-[256px] shrink-0 flex-col justify-between border-r border-[#E4E4E7] bg-[#F5F5F5] p-5 lg:flex">
@@ -165,7 +180,9 @@ export function AdminLayout() {
       </aside>
 
       <main className="flex-1 overflow-x-hidden">
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
     </div>
   );

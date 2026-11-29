@@ -1,8 +1,15 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, Minus, Play, Plus } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { DEPARTMENTS } from '../data/seedData';
+import {
+  CARD_SPRING,
+  EDITORIAL_EASE,
+  MotionCard,
+  useGsapAnimations,
+} from '../components/MotionPrimitives';
 import type { DepartmentKey, Pengurus } from '../types';
 
 function MemberCarousel({ members }: { members: Pengurus[] }) {
@@ -44,11 +51,16 @@ function MemberCarousel({ members }: { members: Pengurus[] }) {
 
       <div
         ref={scrollerRef}
+        data-lenis-prevent
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-color:#3F3F46_transparent] [scrollbar-width:thin]"
       >
-        {members.map((m) => (
-          <div
+        {members.map((m, idx) => (
+          <motion.div
             key={m.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.34, delay: Math.min(idx * 0.03, 0.24), ease: EDITORIAL_EASE }}
+            whileHover={{ y: -3, borderColor: '#52525B', transition: CARD_SPRING }}
             className="flex w-[240px] shrink-0 snap-start items-center gap-3 rounded-xl border border-[#27272A] bg-[#161618] p-3.5 sm:w-[calc((100%-24px)/3)]"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#27272A] text-[12px] font-semibold text-white">
@@ -64,7 +76,7 @@ function MemberCarousel({ members }: { members: Pengurus[] }) {
               </p>
               <p className="truncate text-[11px] text-[#A1A1AA]">{m.role}</p>
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
     </div>
@@ -113,19 +125,22 @@ export function HomePage() {
   const { branding, pengurus, news } = useApp();
   const [selectedDept, setSelectedDept] = useState<DepartmentKey>('BPH');
   const [playVideo, setPlayVideo] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useGsapAnimations(pageRef);
 
   const publishedNews = news.filter((n) => n.status === 'Terbit Publik');
   const kahima = pengurus.find((p) => p.role.toLowerCase().includes('ketua himpunan') && !p.role.toLowerCase().includes('wakil'));
   const wakahima = pengurus.find((p) => p.role.toLowerCase().includes('wakil ketua'));
 
   return (
-    <div className="bg-white">
+    <div ref={pageRef} className="bg-white">
       {/* 01 Lumóra Rounded Hero */}
       <section className="mx-auto max-w-[1440px] px-4 pt-3 lg:px-8">
         <div className="overflow-hidden rounded-[24px] border border-[#E4E4E7] bg-[#F5F5F5]">
           {/* Upper Typographic Band */}
           <div className="flex flex-col justify-between gap-8 px-6 py-10 lg:flex-row lg:items-center lg:px-12 lg:py-12">
-            <div>
+            <div data-gsap="hero-item">
               <div className="flex items-start gap-2">
                 <h1 className="wordmark-tight text-[64px] leading-none font-medium text-[#0D0D0F] sm:text-[96px] lg:text-[104px]">
                   Adyanala
@@ -140,14 +155,14 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="max-w-[380px] space-y-4">
+            <div data-gsap="hero-item" className="max-w-[380px] space-y-4">
               <p className="text-[14px] leading-[22px] font-medium text-[#52525B]">
                 {branding.tagline}
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   to="/proker"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0D0D0F] px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0D0D0F] px-5 py-2.5 text-[13px] font-semibold text-white transition-all hover:scale-[1.02] hover:opacity-90 active:scale-[0.98]"
                 >
                   <span>Jelajahi Proker</span>
                   <ArrowUpRight size={14} />
@@ -159,11 +174,12 @@ export function HomePage() {
           {/* Hero Visual Stage with Full Uncropped Cabinet Photo + Frosted Glass Card */}
           <div className="relative aspect-[1920/806] min-h-[380px] w-full max-h-[600px] overflow-hidden bg-[#0E0E10]">
             <img
+              data-gsap="parallax"
               src="/images/kabinet-hero.jpeg"
               alt="Foto Bersama Kabinet Adyanala 2026 HIMA K3 UNAIR"
               fetchPriority="high"
               decoding="async"
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-cover object-center will-change-transform"
             />
             <div
               className="pointer-events-none absolute inset-0"
@@ -174,7 +190,7 @@ export function HomePage() {
             />
 
             <div className="absolute inset-x-0 bottom-0 flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-end lg:px-12 lg:pb-9">
-              <div>
+              <div data-gsap="hero-item">
                 <p className="text-[12px] font-medium text-[#A1A1AA]">
                   Digerakkan oleh 7 Departemen, BPH & Dewan Pengawas Himpunan
                 </p>
@@ -188,6 +204,7 @@ export function HomePage() {
               </div>
 
               {/* Frosted Glassmorphism Spotlight Card */}
+              <div data-gsap="hero-card" className="w-full max-w-[272px]">
               {(() => {
                 const agendaHref = branding.agendaLink?.trim() || '/proker';
                 const isExternal = /^https?:\/\//i.test(agendaHref);
@@ -221,7 +238,7 @@ export function HomePage() {
                   </>
                 );
                 const cardClass =
-                  'glass-card group block w-full max-w-[272px] rounded-2xl p-4 text-white transition-transform hover:-translate-y-0.5';
+                  'glass-card group block w-full rounded-2xl p-4 text-white transition-transform hover:-translate-y-1';
 
                 return isExternal ? (
                   <a
@@ -238,6 +255,7 @@ export function HomePage() {
                   </Link>
                 );
               })()}
+              </div>
             </div>
           </div>
         </div>
@@ -245,7 +263,7 @@ export function HomePage() {
 
       {/* 02 About Us & Two-Tone Visi + 4-Card Bento */}
       <section className="mx-auto max-w-[1440px] px-6 py-24 lg:px-12">
-        <div className="grid gap-10 lg:grid-cols-12">
+        <div data-gsap="reveal" className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-3">
             <p className="text-[12px] font-medium text-[#52525B]">[01] Tentang HIMA K3</p>
             <p className="mt-2 text-[13px] text-[#52525B]">
@@ -263,7 +281,10 @@ export function HomePage() {
         </div>
 
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex min-h-[220px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-6">
+          <MotionCard
+            delay={0}
+            className="flex min-h-[220px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-6"
+          >
             <div className="flex items-center gap-1.5">
               <span className="h-7 w-7 rounded-full bg-[#0D0D0F]" />
               <span className="h-7 w-7 rounded-full bg-[#52525B]" />
@@ -272,33 +293,60 @@ export function HomePage() {
             </div>
             <div>
               <p className="text-[12px] text-[#52525B]">Pengurus aktif kabinet</p>
-              <p className="mt-1 text-[44px] leading-none font-medium text-[#0D0D0F]">
+              <p
+                data-gsap="count"
+                data-count-to={pengurus.length}
+                className="mt-1 text-[44px] leading-none font-medium text-[#0D0D0F]"
+              >
                 {pengurus.length}
               </p>
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="flex min-h-[220px] flex-col justify-between rounded-2xl bg-[#0E0E10] p-6 text-white">
+          <MotionCard
+            delay={0.06}
+            className="flex min-h-[220px] flex-col justify-between rounded-2xl bg-[#0E0E10] p-6 text-white"
+          >
             <div>
               <p className="text-[12px] text-[#A1A1AA]">Program kerja & agenda</p>
-              <p className="mt-1 text-[44px] leading-none font-medium">24+</p>
+              <p
+                data-gsap="count"
+                data-count-to="24"
+                data-count-suffix="+"
+                className="mt-1 text-[44px] leading-none font-medium"
+              >
+                24+
+              </p>
             </div>
             <p className="text-[12px] leading-relaxed text-[#A1A1AA]">
               Dirancang lintas 7 departemen, BPH & DPH untuk keilmuan, kaderisasi, dan pengabdian K3.
             </p>
-          </div>
+          </MotionCard>
 
-          <div className="flex min-h-[220px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-6">
+          <MotionCard
+            delay={0.12}
+            className="flex min-h-[220px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-6"
+          >
             <p className="text-[12px] leading-relaxed text-[#52525B]">
               Mahasiswa aktif Program Studi D-IV Keselamatan dan Kesehatan Kerja UNAIR.
             </p>
             <div>
               <p className="text-[12px] text-[#52525B]">Mahasiswa K3 aktif</p>
-              <p className="mt-1 text-[44px] leading-none font-medium text-[#0D0D0F]">320+</p>
+              <p
+                data-gsap="count"
+                data-count-to="320"
+                data-count-suffix="+"
+                className="mt-1 text-[44px] leading-none font-medium text-[#0D0D0F]"
+              >
+                320+
+              </p>
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="flex min-h-[220px] flex-col justify-between rounded-2xl bg-[#0E0E10] p-6 text-white">
+          <MotionCard
+            delay={0.18}
+            className="flex min-h-[220px] flex-col justify-between rounded-2xl bg-[#0E0E10] p-6 text-white"
+          >
             <div>
               <p className="text-[12px] text-[#A1A1AA]">Periode</p>
               <p className="mt-1 text-[44px] leading-none font-medium">2026</p>
@@ -306,13 +354,13 @@ export function HomePage() {
             <p className="text-[12px] leading-relaxed text-[#A1A1AA]">
               Periode kepengurusan Kabinet Adyanala HIMA D-IV K3 Universitas Airlangga.
             </p>
-          </div>
+          </MotionCard>
         </div>
       </section>
 
       {/* 04 5 Misi HEBAT Stepped Timeline */}
       <section className="mx-auto max-w-[1440px] border-t border-[#E4E4E7] px-6 py-20 lg:px-12">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div data-gsap="reveal" className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-[12px] font-medium text-[#52525B]">
               [02] Misi HEBAT {branding.cabinetName}
@@ -327,10 +375,11 @@ export function HomePage() {
         </div>
 
         <div className="mt-12 grid gap-4 md:grid-cols-5">
-          {HEBAT_MISSIONS.map((m) => (
-            <div
+          {HEBAT_MISSIONS.map((m, idx) => (
+            <MotionCard
               key={m.pill}
-              className="flex min-h-[300px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5"
+              delay={idx * 0.06}
+              className="flex min-h-[300px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5 transition-colors hover:border-[#D4D4D8] hover:bg-white hover:shadow-lg hover:shadow-black/[0.04]"
             >
               <div className={m.offsetClass}>
                 <div
@@ -346,14 +395,14 @@ export function HomePage() {
                 <h3 className="text-[17px] font-semibold text-[#0D0D0F]">{m.title}</h3>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-[#52525B]">{m.desc}</p>
               </div>
-            </div>
+            </MotionCard>
           ))}
         </div>
       </section>
 
       {/* 05 Company Profile Video */}
       <section className="mx-auto max-w-[1440px] px-4 py-8 lg:px-8">
-        <div className="overflow-hidden rounded-[24px] bg-[#0E0E10]">
+        <div data-gsap="reveal" className="overflow-hidden rounded-[24px] bg-[#0E0E10]">
           {playVideo ? (
             <div className="aspect-video w-full">
               <iframe
@@ -373,14 +422,17 @@ export function HomePage() {
                 decoding="async"
                 className="absolute inset-0 h-full w-full object-cover opacity-25"
               />
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setPlayVideo(true)}
-                className="relative z-10 flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-white text-[#0D0D0F] shadow-xl transition-transform hover:scale-105"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.95 }}
+                transition={CARD_SPRING}
+                className="relative z-10 flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-white text-[#0D0D0F] shadow-xl"
                 aria-label="Putar Company Profile"
               >
                 <Play size={24} weight="fill" />
-              </button>
+              </motion.button>
               <h3 className="relative z-10 mt-6 text-[22px] font-medium sm:text-[28px]">
                 Company Profile HIMA K3 UNAIR — {branding.cabinetName}
               </h3>
@@ -395,7 +447,7 @@ export function HomePage() {
       {/* 06 People Behind HIMA (All 9 Separate BPH, DPH & Departments) */}
       <section className="mx-auto max-w-[1440px] px-4 py-12 lg:px-8">
         <div className="rounded-[24px] bg-[#0E0E10] px-6 py-14 text-[#FAFAFA] lg:px-14">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div data-gsap="reveal" className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div>
               <p className="text-[11px] uppercase text-[#A1A1AA]">
                 [03] PEOPLE BEHIND HIMA K3 · {pengurus.length} PENGURUS
@@ -417,13 +469,20 @@ export function HomePage() {
                       key={dept.key}
                       type="button"
                       onClick={() => setSelectedDept(dept.key)}
-                      className={`min-h-[40px] cursor-pointer rounded-full px-4 py-2 text-[12px] font-medium transition-colors sm:min-h-[34px] sm:px-3.5 sm:py-1.5 ${
+                      className={`relative min-h-[40px] cursor-pointer rounded-full px-4 py-2 text-[12px] font-medium transition-colors sm:min-h-[34px] sm:px-3.5 sm:py-1.5 ${
                         active
-                          ? 'bg-white text-[#0D0D0F]'
+                          ? 'text-[#0D0D0F]'
                           : 'border border-[#27272A] text-[#A1A1AA] hover:border-[#52525B] hover:text-white'
                       }`}
                     >
-                      {dept.shortName}
+                      {active && (
+                        <motion.span
+                          layoutId="home-dept-pill"
+                          transition={CARD_SPRING}
+                          className="absolute inset-0 rounded-full bg-white"
+                        />
+                      )}
+                      <span className="relative z-10">{dept.shortName}</span>
                     </button>
                   );
                 })}
@@ -446,7 +505,7 @@ export function HomePage() {
                   >
                     <div className="flex flex-1 flex-col gap-2 lg:flex-row lg:items-center lg:gap-8">
                       <span
-                        className="w-12 shrink-0 text-[12px] font-medium"
+                        className="w-12 shrink-0 text-[12px] font-medium transition-colors"
                         style={{ color: isExpanded ? 'var(--brand-accent)' : '#A1A1AA' }}
                       >
                         {dept.index}
@@ -460,44 +519,55 @@ export function HomePage() {
                         </span>
                       )}
                     </div>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#27272A] text-[#A1A1AA] sm:h-9 sm:w-9">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#27272A] text-[#A1A1AA] transition-transform sm:h-9 sm:w-9">
                       {isExpanded ? <Minus size={14} /> : <Plus size={14} />}
                     </span>
                   </button>
 
-                  {isExpanded && (
-                    <div className="mt-6 grid gap-6 lg:grid-cols-12 lg:pl-20">
-                      <div className="lg:col-span-5">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={dept.logo}
-                            alt={dept.title}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-10 w-10 rounded-xl bg-[#161618] object-contain p-1.5"
-                          />
-                          <span className="text-[12px] font-medium text-[#A1A1AA]">
-                            {members.length} Pengurus Aktif
-                          </span>
-                        </div>
-                        <p className="mt-3 text-[13px] leading-relaxed text-[#A1A1AA]">
-                          {dept.description}
-                        </p>
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          {dept.prokers.map((pk) => (
-                            <span
-                              key={pk}
-                              className="rounded-full border border-[#27272A] bg-[#161618] px-3 py-1 text-[11px] text-[#D4D4D8]"
-                            >
-                              {pk}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                  <AnimatePresence initial={false}>
+                    {isExpanded && (
+                      <motion.div
+                        key={`dept-body-${dept.key}`}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-6 grid gap-6 lg:grid-cols-12 lg:pl-20">
+                          <div className="lg:col-span-5">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={dept.logo}
+                                alt={dept.title}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-10 w-10 rounded-xl bg-[#161618] object-contain p-1.5"
+                              />
+                              <span className="text-[12px] font-medium text-[#A1A1AA]">
+                                {members.length} Pengurus Aktif
+                              </span>
+                            </div>
+                            <p className="mt-3 text-[13px] leading-relaxed text-[#A1A1AA]">
+                              {dept.description}
+                            </p>
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              {dept.prokers.map((pk) => (
+                                <span
+                                  key={pk}
+                                  className="rounded-full border border-[#27272A] bg-[#161618] px-3 py-1 text-[11px] text-[#D4D4D8]"
+                                >
+                                  {pk}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
 
-                      <MemberCarousel members={members} />
-                    </div>
-                  )}
+                          <MemberCarousel members={members} />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -509,7 +579,7 @@ export function HomePage() {
             </p>
             <Link
               to="/pengurus"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-[#0D0D0F] transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[13px] font-semibold text-[#0D0D0F] transition-all hover:scale-[1.02] hover:opacity-90 active:scale-[0.98]"
             >
               <span>Lihat Direktori Pengurus</span>
               <ArrowUpRight size={14} />
@@ -520,7 +590,7 @@ export function HomePage() {
 
       {/* 07 Pesan & Kesan Pimpinan */}
       <section className="mx-auto max-w-[1440px] px-6 py-20 lg:px-12">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div data-gsap="reveal" className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-[12px] uppercase text-[#52525B]">
               [04] PESAN & KESAN PIMPINAN KABINET
@@ -535,7 +605,10 @@ export function HomePage() {
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-3">
-          <div className="flex min-h-[290px] flex-col justify-between rounded-2xl bg-[#0E0E10] p-7 text-white">
+          <MotionCard
+            delay={0}
+            className="flex min-h-[290px] flex-col justify-between rounded-2xl bg-[#0E0E10] p-7 text-white"
+          >
             <div>
               <span className="text-[11px] font-semibold uppercase" style={{ color: 'var(--brand-accent)' }}>
                 KABINET ADYANALA · 2026
@@ -547,9 +620,12 @@ export function HomePage() {
             <p className="mt-8 text-[12px] leading-relaxed text-[#A1A1AA]">
               Harmonisasi · Ekspresif · Berdaya Guna · Aksi Proaktif · Transformasi Berkelanjutan.
             </p>
-          </div>
+          </MotionCard>
 
-          <div className="flex min-h-[290px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-7">
+          <MotionCard
+            delay={0.08}
+            className="flex min-h-[290px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-7"
+          >
             <div>
               <span
                 className="block text-[32px] leading-none font-bold"
@@ -570,9 +646,12 @@ export function HomePage() {
                 <p className="text-[12px] text-[#52525B]">Ketua Himpunan · HIMA K3 UNAIR</p>
               </div>
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="flex min-h-[290px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-7">
+          <MotionCard
+            delay={0.16}
+            className="flex min-h-[290px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-7"
+          >
             <div>
               <span className="block text-[32px] leading-none font-bold text-[#52525B]">
                 “
@@ -590,13 +669,13 @@ export function HomePage() {
                 <p className="text-[12px] text-[#52525B]">Wakil Ketua Himpunan · HIMA K3 UNAIR</p>
               </div>
             </div>
-          </div>
+          </MotionCard>
         </div>
       </section>
 
       {/* 08 Galeri HIMA (Lumóra Rounded Editorial Bento) */}
       <section id="galeri" className="mx-auto max-w-[1440px] px-6 py-16 lg:px-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div data-gsap="reveal" className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[12px] uppercase text-[#52525B]">[05] GALERI KEGIATAN HIMA K3</p>
             <h2 className="mt-2 text-[34px] font-medium text-[#0D0D0F] sm:text-[42px]">
@@ -613,7 +692,10 @@ export function HomePage() {
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-12">
-          <div className="flex min-h-[380px] flex-col justify-between rounded-[24px] bg-[#0E0E10] p-8 text-white lg:col-span-7">
+          <MotionCard
+            delay={0}
+            className="flex min-h-[380px] flex-col justify-between rounded-[24px] bg-[#0E0E10] p-8 text-white lg:col-span-7"
+          >
             <span className="text-[11px] font-semibold uppercase" style={{ color: 'var(--brand-accent)' }}>
               OKTOBER 2026 · PSDM & ILPRES
             </span>
@@ -625,33 +707,39 @@ export function HomePage() {
                 Orientasi mahasiswa baru & simulasi tanggap darurat api Fakultas Vokasi UNAIR.
               </p>
             </div>
-          </div>
+          </MotionCard>
 
           <div className="grid gap-5 lg:col-span-5">
-            <div className="flex min-h-[180px] flex-col justify-between rounded-[24px] border border-[#E4E4E7] bg-[#F5F5F5] p-7">
+            <MotionCard
+              delay={0.08}
+              className="flex min-h-[180px] flex-col justify-between rounded-[24px] border border-[#E4E4E7] bg-[#F5F5F5] p-7"
+            >
               <span className="text-[11px] font-semibold uppercase text-[#52525B]">
                 HUBLU SOSMAS · NOV 2026
               </span>
               <h3 className="text-[20px] font-medium text-[#0D0D0F]">
                 ONPOSH: Pengabdian Desa Berbasis 4 Pilar K3
               </h3>
-            </div>
+            </MotionCard>
 
-            <div className="flex min-h-[180px] flex-col justify-between rounded-[24px] bg-[#161B22] p-7 text-white">
+            <MotionCard
+              delay={0.14}
+              className="flex min-h-[180px] flex-col justify-between rounded-[24px] bg-[#161B22] p-7 text-white"
+            >
               <span className="text-[11px] font-semibold uppercase" style={{ color: 'var(--brand-accent)' }}>
                 SENIORA & EKRAF · 2026
               </span>
               <h3 className="text-[20px] font-medium text-white">
                 K3 Sport Cup & Workshop Kewirausahaan OSHTEN
               </h3>
-            </div>
+            </MotionCard>
           </div>
         </div>
       </section>
 
       {/* 09 Berita Terbaru */}
       <section className="mx-auto max-w-[1440px] px-6 py-16 lg:px-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div data-gsap="reveal" className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[12px] uppercase text-[#52525B]">[06] BERITA & PUBLIKASI TERBARU</p>
             <h2 className="mt-2 text-[34px] font-medium text-[#0D0D0F] sm:text-[42px]">
@@ -670,41 +758,42 @@ export function HomePage() {
         {publishedNews.length > 0 ? (
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {publishedNews.slice(0, 3).map((article, idx) => (
-              <Link
-                key={article.id}
-                to={`/berita/${article.slug}`}
-                className="group flex flex-col justify-between rounded-[20px] border border-[#E4E4E7] bg-[#F5F5F5] p-7 transition-colors hover:bg-white hover:shadow-lg hover:shadow-black/[0.04]"
-              >
-                <div>
-                  <p
-                    className="text-[11px] font-semibold uppercase"
-                    style={{ color: idx === 0 ? 'var(--brand-primary)' : '#52525B' }}
-                  >
-                    {article.department} · {article.date}
-                  </p>
-                  <h3 className="mt-3 text-[19px] leading-snug font-medium text-[#0D0D0F] group-hover:text-brand-primary">
-                    {article.title}
-                  </h3>
-                  <p className="mt-3 text-[13px] leading-relaxed text-[#52525B]">
-                    {article.excerpt}
-                  </p>
-                </div>
-                <div className="mt-6 inline-flex items-center gap-1 text-[12px] font-semibold text-[#0D0D0F]">
-                  <span>Baca artikel</span>
-                  <ArrowUpRight size={13} />
-                </div>
-              </Link>
+              <MotionCard key={article.id} delay={idx * 0.07} className="h-full">
+                <Link
+                  to={`/berita/${article.slug}`}
+                  className="group flex h-full flex-col justify-between rounded-[20px] border border-[#E4E4E7] bg-[#F5F5F5] p-7 transition-colors hover:bg-white hover:shadow-lg hover:shadow-black/[0.04]"
+                >
+                  <div>
+                    <p
+                      className="text-[11px] font-semibold uppercase"
+                      style={{ color: idx === 0 ? 'var(--brand-primary)' : '#52525B' }}
+                    >
+                      {article.department} · {article.date}
+                    </p>
+                    <h3 className="mt-3 text-[19px] leading-snug font-medium text-[#0D0D0F] group-hover:text-brand-primary">
+                      {article.title}
+                    </h3>
+                    <p className="mt-3 text-[13px] leading-relaxed text-[#52525B]">
+                      {article.excerpt}
+                    </p>
+                  </div>
+                  <div className="mt-6 inline-flex items-center gap-1 text-[12px] font-semibold text-[#0D0D0F]">
+                    <span>Baca artikel</span>
+                    <ArrowUpRight size={13} />
+                  </div>
+                </Link>
+              </MotionCard>
             ))}
           </div>
         ) : (
-          <div className="mt-10 rounded-[20px] border border-[#E4E4E7] bg-[#F5F5F5] p-10 text-center">
+          <MotionCard hoverLift={0} className="mt-10 rounded-[20px] border border-[#E4E4E7] bg-[#F5F5F5] p-10 text-center">
             <p className="text-[14px] font-medium text-[#0D0D0F]">
               Belum ada kabar terbaru saat ini.
             </p>
             <p className="mt-1 text-[12px] text-[#52525B]">
               Berita kegiatan dan publikasi resmi HIMA K3 UNAIR akan segera hadir di sini.
             </p>
-          </div>
+          </MotionCard>
         )}
       </section>
     </div>

@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowUpRight, Books, MagnifyingGlass } from '@phosphor-icons/react';
 import { BANK_MATERI } from '../data/seedData';
+import { MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
 
 export function BankMateriPage() {
   const [query, setQuery] = useState('');
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useGsapAnimations(pageRef);
 
   const filtered = BANK_MATERI.filter(
     (b) =>
@@ -14,8 +18,8 @@ export function BankMateriPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1100px] px-6 py-16">
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+    <div ref={pageRef} className="mx-auto max-w-[1100px] px-6 py-16">
+      <div data-gsap="hero-item" className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div>
           <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
             [INTERNAL · KEILMUAN & PRESTASI] ARSIP AKADEMIK K3
@@ -44,48 +48,49 @@ export function BankMateriPage() {
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2">
         {filtered.map((item, idx) => (
-          <a
-            key={item.year}
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-            className={`group flex flex-col justify-between rounded-[20px] p-7 transition-all ${
-              idx === 0
-                ? 'bg-[#0E0E10] text-white hover:bg-[#161618]'
-                : 'border border-[#E4E4E7] bg-[#F5F5F5] text-[#0D0D0F] hover:bg-white'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span
-                  className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase"
-                  style={{ color: idx === 0 ? 'var(--brand-accent)' : 'var(--brand-primary)' }}
-                >
-                  <Books size={16} />
-                  ARSIP ANGKATAN {item.year}
-                </span>
-                <ArrowUpRight
-                  size={18}
-                  className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                />
-              </div>
-              <h2 className="mt-4 text-[26px] font-semibold">{item.label}</h2>
-              <p
-                className={`mt-2 text-[13px] leading-relaxed ${
-                  idx === 0 ? 'text-[#A1A1AA]' : 'text-[#52525B]'
-                }`}
-              >
-                {item.description}
-              </p>
-            </div>
-            <p
-              className={`mt-6 text-[12px] font-semibold ${
-                idx === 0 ? 'text-white' : 'text-[#0D0D0F]'
+          <MotionCard key={item.year} delay={idx * 0.07} className="h-full">
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              className={`group flex h-full flex-col justify-between rounded-[20px] p-7 transition-all ${
+                idx === 0
+                  ? 'bg-[#0E0E10] text-white hover:bg-[#161618]'
+                  : 'border border-[#E4E4E7] bg-[#F5F5F5] text-[#0D0D0F] hover:bg-white hover:shadow-lg hover:shadow-black/[0.04]'
               }`}
             >
-              Buka Google Drive {item.year} ↗
-            </p>
-          </a>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span
+                    className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase"
+                    style={{ color: idx === 0 ? 'var(--brand-accent)' : 'var(--brand-primary)' }}
+                  >
+                    <Books size={16} />
+                    ARSIP ANGKATAN {item.year}
+                  </span>
+                  <ArrowUpRight
+                    size={18}
+                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  />
+                </div>
+                <h2 className="mt-4 text-[26px] font-semibold">{item.label}</h2>
+                <p
+                  className={`mt-2 text-[13px] leading-relaxed ${
+                    idx === 0 ? 'text-[#A1A1AA]' : 'text-[#52525B]'
+                  }`}
+                >
+                  {item.description}
+                </p>
+              </div>
+              <p
+                className={`mt-6 text-[12px] font-semibold ${
+                  idx === 0 ? 'text-white' : 'text-[#0D0D0F]'
+                }`}
+              >
+                Buka Google Drive {item.year} ↗
+              </p>
+            </a>
+          </MotionCard>
         ))}
       </div>
     </div>

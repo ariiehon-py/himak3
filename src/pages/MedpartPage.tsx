@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle, FolderOpen, UploadSimple } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { SOP_MEDPART_URL } from '../data/seedData';
+import { MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
 import type { ServiceTicket } from '../types';
 
 export function MedpartPage() {
   const { createTicket } = useApp();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useGsapAnimations(pageRef);
   const [eventName, setEventName] = useState('');
   const [organization, setOrganization] = useState('');
   const [targetDate, setTargetDate] = useState('');
@@ -65,18 +68,20 @@ export function MedpartPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[960px] px-6 py-16">
-      <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
-        [EKSTERNAL · DEPARTEMEN MEDINFO]
-      </p>
-      <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
-        Pengajuan Media Partner.
-      </h1>
-      <p className="mt-2 text-[15px] text-[#52525B]">
-        Layanan publikasi kerja sama media partner HIMA K3 UNAIR
-      </p>
+    <div ref={pageRef} className="mx-auto max-w-[960px] px-6 py-16">
+      <div data-gsap="hero-item">
+        <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
+          [EKSTERNAL · DEPARTEMEN MEDINFO]
+        </p>
+        <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
+          Pengajuan Media Partner.
+        </h1>
+        <p className="mt-2 text-[15px] text-[#52525B]">
+          Layanan publikasi kerja sama media partner HIMA K3 UNAIR
+        </p>
+      </div>
 
-      <div className="mt-8 rounded-2xl bg-[#0E0E10] p-6 text-white">
+      <MotionCard hoverLift={-2} className="mt-8 rounded-2xl bg-[#0E0E10] p-6 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span
             className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase"
@@ -97,7 +102,7 @@ export function MedpartPage() {
         <p className="mt-3 text-[13px] leading-relaxed text-[#A1A1AA]">
           1. Pengajuan wajib dikirim maksimal H-7 sebelum tanggal tayang. 2. Cantumkan logo resmi HIMA K3 UNAIR pada poster HD. 3. Unggah poster HD beserta caption lengkap pada formulir di bawah ini.
         </p>
-      </div>
+      </MotionCard>
 
       {created ? (
         <div className="mt-8 rounded-[20px] bg-[#0E0E10] p-8 text-white">

@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowUpRight, CheckCircle } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
+import { CARD_SPRING, useGsapAnimations } from '../components/MotionPrimitives';
 import type { ServiceTicket } from '../types';
 
 export function PengaduanPage() {
   const { createTicket } = useApp();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useGsapAnimations(pageRef);
   const [channel, setChannel] = useState<'jaras' | 'kastrat'>('jaras');
   const [anonim, setAnonim] = useState(true);
   const [nama, setNama] = useState('');
@@ -68,26 +72,30 @@ export function PengaduanPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[960px] px-6 py-16">
-      <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
-        [INTERNAL · HUBLU & KASTRAT] PENGADUAN & ASPIRASI MAHASISWA
-      </p>
-      <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
-        Pengaduan & Aspirasi.
-      </h1>
-      <p className="mt-2 text-[15px] text-[#52525B]">
-        Sampaikan aspirasi akademik maupun pengaduan evaluasi himpunan melalui dua kanal resmi HIMA K3 UNAIR.
-      </p>
+    <div ref={pageRef} className="mx-auto max-w-[960px] px-6 py-16">
+      <div data-gsap="hero-item">
+        <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
+          [INTERNAL · HUBLU & KASTRAT] PENGADUAN & ASPIRASI MAHASISWA
+        </p>
+        <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
+          Pengaduan & Aspirasi.
+        </h1>
+        <p className="mt-2 text-[15px] text-[#52525B]">
+          Sampaikan aspirasi akademik maupun pengaduan evaluasi himpunan melalui dua kanal resmi HIMA K3 UNAIR.
+        </p>
+      </div>
 
       {/* 2-Col Aspect Selector: JARAS vs KASTRAT */}
       <div className="mt-8 grid gap-5 md:grid-cols-2">
-        <button
+        <motion.button
           type="button"
+          whileHover={{ y: -3, transition: CARD_SPRING }}
+          whileTap={{ scale: 0.99 }}
           onClick={() => {
             setChannel('jaras');
             setCreated(null);
           }}
-          className={`cursor-pointer rounded-2xl p-6 text-left transition-all ${
+          className={`cursor-pointer rounded-2xl p-6 text-left transition-colors ${
             channel === 'jaras'
               ? 'border border-brand-accent bg-[#0E0E10] text-white shadow-lg'
               : 'border border-[#E4E4E7] bg-[#F5F5F5] text-[#0D0D0F] hover:bg-white'
@@ -110,15 +118,17 @@ export function PengaduanPage() {
           <p className="mt-4 text-[11px] font-medium opacity-80">
             Cakupan: Akademik · Fasilitas Praktikum · Kendala Kuliah · Harapan Prodi
           </p>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
+          whileHover={{ y: -3, transition: CARD_SPRING }}
+          whileTap={{ scale: 0.99 }}
           onClick={() => {
             setChannel('kastrat');
             setCreated(null);
           }}
-          className={`cursor-pointer rounded-2xl p-6 text-left transition-all ${
+          className={`cursor-pointer rounded-2xl p-6 text-left transition-colors ${
             channel === 'kastrat'
               ? 'border border-brand-accent bg-[#0E0E10] text-white shadow-lg'
               : 'border border-[#E4E4E7] bg-[#F5F5F5] text-[#0D0D0F] hover:bg-white'
@@ -143,7 +153,7 @@ export function PengaduanPage() {
           <p className="mt-4 text-[11px] font-medium opacity-80">
             Cakupan: Kinerja Fungsionaris · Evaluasi Proker · Identitas Diadu · Saran Solusi
           </p>
-        </button>
+        </motion.button>
       </div>
 
       {created ? (

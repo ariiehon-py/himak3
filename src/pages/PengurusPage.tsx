@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowLeft, MagnifyingGlass } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { DEPARTMENTS } from '../data/seedData';
+import { CARD_SPRING, MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
 import type { DepartmentKey } from '../types';
 
 export function PengurusPage() {
   const { pengurus, branding } = useApp();
   const [activeDept, setActiveDept] = useState<'Semua' | DepartmentKey>('Semua');
   const [query, setQuery] = useState('');
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useGsapAnimations(pageRef);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filteredDepts = DEPARTMENTS.filter(
@@ -26,7 +31,7 @@ export function PengurusPage() {
   }).length;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-6 py-16 lg:px-12">
+    <div ref={pageRef} className="mx-auto max-w-[1440px] px-6 py-16 lg:px-12">
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#52525B] hover:text-[#0D0D0F]"
@@ -35,7 +40,7 @@ export function PengurusPage() {
         <span>Kembali ke Beranda</span>
       </Link>
 
-      <div className="mt-6 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div data-gsap="hero-item" className="mt-6 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
           <p className="text-[12px] font-medium uppercase text-[#52525B]">
             [DIREKTORI PENGURUS] {branding.cabinetName.toUpperCase()} · {pengurus.length} PENGURUS AKTIF
@@ -74,13 +79,20 @@ export function PengurusPage() {
         <button
           type="button"
           onClick={() => setActiveDept('Semua')}
-          className={`min-h-[40px] cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-[36px] ${
+          className={`relative min-h-[40px] cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-[36px] ${
             activeDept === 'Semua'
-              ? 'bg-[#0D0D0F] text-white'
+              ? 'text-white'
               : 'border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F5F5F5]'
           }`}
         >
-          Semua ({pengurus.length})
+          {activeDept === 'Semua' && (
+            <motion.span
+              layoutId="pengurus-dept-pill"
+              transition={CARD_SPRING}
+              className="absolute inset-0 rounded-full bg-[#0D0D0F]"
+            />
+          )}
+          <span className="relative z-10">Semua ({pengurus.length})</span>
         </button>
         {DEPARTMENTS.map((d) => {
           const count = pengurus.filter((p) => p.dept === d.key).length;
@@ -89,13 +101,22 @@ export function PengurusPage() {
               key={d.key}
               type="button"
               onClick={() => setActiveDept(d.key)}
-              className={`min-h-[40px] cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-[36px] ${
+              className={`relative min-h-[40px] cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-colors sm:min-h-[36px] ${
                 activeDept === d.key
-                  ? 'bg-[#0D0D0F] text-white'
+                  ? 'text-white'
                   : 'border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#F5F5F5]'
               }`}
             >
-              {d.shortName} ({count})
+              {activeDept === d.key && (
+                <motion.span
+                  layoutId="pengurus-dept-pill"
+                  transition={CARD_SPRING}
+                  className="absolute inset-0 rounded-full bg-[#0D0D0F]"
+                />
+              )}
+              <span className="relative z-10">
+                {d.shortName} ({count})
+              </span>
             </button>
           );
         })}
@@ -159,10 +180,12 @@ export function PengurusPage() {
                 </div>
 
                 <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {members.map((m) => (
-                    <div
+                  {members.map((m, idx) => (
+                    <MotionCard
                       key={m.id}
-                      className="flex items-center gap-3.5 rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-4 transition-colors hover:bg-white"
+                      delay={Math.min(idx * 0.025, 0.22)}
+                      hoverLift={-3}
+                      className="flex items-center gap-3.5 rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-4 transition-colors hover:border-[#D4D4D8] hover:bg-white hover:shadow-md hover:shadow-black/[0.03]"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E0E10] text-[12px] font-semibold text-white">
                         {m.name
@@ -177,7 +200,7 @@ export function PengurusPage() {
                         </p>
                         <p className="truncate text-[12px] text-[#52525B]">{m.role}</p>
                       </div>
-                    </div>
+                    </MotionCard>
                   ))}
                 </div>
               </section>
