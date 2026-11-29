@@ -359,7 +359,7 @@ export function HomePage() {
       </section>
 
       {/* 04 5 Misi HEBAT Stepped Timeline */}
-      <section className="mx-auto max-w-[1440px] border-t border-[#E4E4E7] px-6 py-20 lg:px-12">
+      <section className="mx-auto max-w-[1440px] overflow-x-clip border-t border-[#E4E4E7] px-6 py-20 lg:px-12">
         <div data-gsap="reveal" className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-[12px] font-medium text-[#52525B]">
@@ -374,11 +374,34 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-5">
-          {HEBAT_MISSIONS.map((m, idx) => (
-            <MotionCard
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={{
+            hidden: {},
+            visible: {
+              transition: {
+                staggerChildren: 0.14,
+              },
+            },
+          }}
+          className="mt-12 grid gap-4 md:grid-cols-5"
+        >
+          {HEBAT_MISSIONS.map((m) => (
+            <motion.div
               key={m.pill}
-              delay={idx * 0.06}
+              variants={{
+                hidden: { opacity: 0, x: -48, scale: 0.97 },
+                visible: {
+                  opacity: 1,
+                  x: 0,
+                  scale: 1,
+                  transition: { duration: 0.58, ease: EDITORIAL_EASE },
+                },
+              }}
+              whileHover={{ y: -5, transition: CARD_SPRING }}
+              whileTap={{ scale: 0.99 }}
               className="flex min-h-[300px] flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5 transition-colors hover:border-[#D4D4D8] hover:bg-white hover:shadow-lg hover:shadow-black/[0.04]"
             >
               <div className={m.offsetClass}>
@@ -395,9 +418,9 @@ export function HomePage() {
                 <h3 className="text-[17px] font-semibold text-[#0D0D0F]">{m.title}</h3>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-[#52525B]">{m.desc}</p>
               </div>
-            </MotionCard>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </section>
 
       {/* 05 Company Profile Video */}
