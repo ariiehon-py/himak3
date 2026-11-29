@@ -262,6 +262,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
     setTickets((prev) => [ticket, ...prev]);
     syncDoc('tickets', ticket.id, ticket);
+    fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'ticket',
+        type: ticket.type,
+        code: ticket.code,
+        title: ticket.title,
+        requester: ticket.requester,
+        organization: ticket.organization,
+        whatsapp: ticket.whatsapp,
+        instagram: ticket.instagram,
+        targetDate: ticket.targetDate,
+        targetTime: ticket.targetTime,
+        format: ticket.format,
+        driveLink: ticket.driveLink,
+        details: ticket.details,
+      }),
+    }).catch(() => {});
     return ticket;
   };
 
@@ -290,6 +309,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
     setOprecApplicants((prev) => [entry, ...prev]);
     syncDoc('oprec', entry.id, entry);
+    fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: 'oprec',
+        name: entry.name,
+        nim: entry.nim,
+        angkatan: entry.angkatan,
+        whatsapp: entry.whatsapp,
+        pilihan1: entry.pilihan1,
+        pilihan2: entry.pilihan2,
+        cvLink: entry.cvLink,
+      }),
+    }).catch(() => {});
   };
 
   const updateOprecStatus = (id: string, status: OprecApplicant['status']) => {
