@@ -105,7 +105,7 @@ export function PengaduanPage() {
             className="text-[11px] font-semibold uppercase"
             style={{ color: channel === 'jaras' ? 'var(--brand-accent)' : '#A1A1AA' }}
           >
-            {channel === 'jaras' ? '● AKTIF · HUBUNGAN LUAR (HUBLU)' : 'HUBUNGAN LUAR (HUBLU)'}
+            HUBUNGAN LUAR (HUBLU)
           </p>
           <h2 className="mt-2 text-[20px] font-semibold">JARAS — Jaring Aspirasi</h2>
           <p
@@ -138,9 +138,7 @@ export function PengaduanPage() {
             className="text-[11px] font-semibold uppercase"
             style={{ color: channel === 'kastrat' ? 'var(--brand-accent)' : '#A1A1AA' }}
           >
-            {channel === 'kastrat'
-              ? '● AKTIF · KASTRAT & DEWAN PENGAWAS (DPH)'
-              : 'KASTRAT & DEWAN PENGAWAS (DPH)'}
+            KASTRAT & DEWAN PENGAWAS (DPH)
           </p>
           <h2 className="mt-2 text-[20px] font-semibold">KASTRAT — Pengaduan & Evaluasi</h2>
           <p
