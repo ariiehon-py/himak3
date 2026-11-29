@@ -1,0 +1,360 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import pengurusRaw from '../data/pengurus.json';
+import {
+  DEFAULT_BRANDING,
+  INITIAL_ADMIN_USERS,
+  INITIAL_NEWS,
+  INITIAL_OPREC_APPLICANTS,
+  INITIAL_PROKERS,
+  INITIAL_TICKETS,
+} from '../data/seedData';
+import { getFirebase, isFirebaseConfigured, stripUndefined } from '../lib/firebase';
+import type {
+  AdminUser,
+  BrandingSettings,
+  NewsArticle,
+  OprecApplicant,
+  Pengurus,
+  ProkerItem,
+  ServiceTicket,
+  TicketStatus,
+  TicketType,
+} from '../types';
+
+interface AppContextValue {
+  branding: BrandingSettings;
+  updateBranding: (patch: Partial<BrandingSettings>) => void;
+  pengurus: Pengurus[];
+  addPengurus: (item: Omit<Pengurus, 'id'>) => void;
+  prokers: ProkerItem[];
+  addProker: (item: Omit<ProkerItem, 'id'>) => void;
+  news: NewsArticle[];
+  saveNewsArticle: (article: NewsArticle) => void;
+  deleteNewsArticle: (id: string) => void;
+  tickets: ServiceTicket[];
+  createTicket: (
+    type: TicketType,
+    data: Omit<ServiceTicket, 'id' | 'code' | 'type' | 'status' | 'adminNote' | 'createdAt' | 'updatedAt'>
+  ) => ServiceTicket;
+  updateTicket: (id: string, patch: Partial<ServiceTicket>) => void;
+  oprecApplicants: OprecApplicant[];
+  submitOprec: (data: Omit<OprecApplicant, 'id' | 'status' | 'createdAt'>) => void;
+  updateOprecStatus: (id: string, status: OprecApplicant['status']) => void;
+  adminUsers: AdminUser[];
+  currentAdmin: AdminUser | null;
+  loginAdmin: (email: string) => boolean;
+  logoutAdmin: () => void;
+  firebaseActive: boolean;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+function loadLocal<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function nowFormatted(): string {
+  const d = new Date();
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} · ${hh}:${mm} WIB`;
+}
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [branding, setBranding] = useState<BrandingSettings>(() =>
+    loadLocal('hk3_branding_v2', DEFAULT_BRANDING)
+  );
+  const [pengurus, setPengurus] = useState<Pengurus[]>(() =>
+    loadLocal('hk3_pengurus_v2', pengurusRaw as Pengurus[])
+  );
+  const [prokers, setProkers] = useState<ProkerItem[]>(() =>
+    loadLocal('hk3_prokers_v2', INITIAL_PROKERS)
+  );
+  const [news, setNews] = useState<NewsArticle[]>(() =>
+    loadLocal('hk3_news_v2', INITIAL_NEWS)
+  );
+  const [tickets, setTickets] = useState<ServiceTicket[]>(() =>
+    loadLocal('hk3_tickets_v2', INITIAL_TICKETS)
+  );
+  const [oprecApplicants, setOprecApplicants] = useState<OprecApplicant[]>(() =>
+    loadLocal('hk3_oprec_v2', INITIAL_OPREC_APPLICANTS)
+  );
+  const [adminUsers] = useState<AdminUser[]>(INITIAL_ADMIN_USERS);
+  const [currentAdmin, setCurrentAdmin] = useState<AdminUser | null>(() =>
+    loadLocal<AdminUser | null>('hk3_admin_session', null)
+  );
+
+  // Inject dynamic CSS variables whenever branding changes
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--brand-primary', branding.primaryColor);
+    root.style.setProperty('--brand-accent', branding.accentColor);
+    localStorage.setItem('hk3_branding_v2', JSON.stringify(branding));
+  }, [branding]);
+
+  useEffect(() => {
+    localStorage.setItem('hk3_pengurus_v2', JSON.stringify(pengurus));
+  }, [pengurus]);
+
+  useEffect(() => {
+    localStorage.setItem('hk3_prokers_v2', JSON.stringify(prokers));
+  }, [prokers]);
+
+  useEffect(() => {
+    localStorage.setItem('hk3_news_v2', JSON.stringify(news));
+  }, [news]);
+
+  useEffect(() => {
+    localStorage.setItem('hk3_tickets_v2', JSON.stringify(tickets));
+  }, [tickets]);
+
+  useEffect(() => {
+    localStorage.setItem('hk3_oprec_v2', JSON.stringify(oprecApplicants));
+  }, [oprecApplicants]);
+
+  // Live Firestore sync when .env Firebase keys are present (lazy-loaded)
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+    let active = true;
+    const unsubs: (() => void)[] = [];
+
+    getFirebase().then((fb) => {
+      if (!fb || !active) return;
+      const { db, firestore } = fb;
+
+      unsubs.push(
+        firestore.onSnapshot(
+          firestore.collection(db, 'tickets'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as ServiceTicket)
+              .sort((a, b) => (b.id > a.id ? 1 : -1));
+            setTickets(list);
+          },
+          () => {}
+        )
+      );
+
+      unsubs.push(
+        firestore.onSnapshot(
+          firestore.collection(db, 'news'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as NewsArticle)
+              .sort((a, b) => (b.id > a.id ? 1 : -1));
+            setNews(list);
+          },
+          () => {}
+        )
+      );
+
+      unsubs.push(
+        firestore.onSnapshot(
+          firestore.collection(db, 'oprec'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as OprecApplicant)
+              .sort((a, b) => (b.id > a.id ? 1 : -1));
+            setOprecApplicants(list);
+          },
+          () => {}
+        )
+      );
+
+      unsubs.push(
+        firestore.onSnapshot(
+          firestore.doc(db, 'settings', 'branding'),
+          (snap) => {
+            if (snap.exists()) {
+              setBranding((prev) => ({ ...prev, ...(snap.data() as Partial<BrandingSettings>) }));
+            }
+          },
+          () => {}
+        )
+      );
+    });
+
+    return () => {
+      active = false;
+      unsubs.forEach((fn) => fn());
+    };
+  }, []);
+
+  const syncDoc = (col: string, id: string, data: object, merge = false) => {
+    if (!isFirebaseConfigured) return;
+    const payload = stripUndefined(data as Record<string, unknown>);
+    getFirebase()
+      .then((fb) => {
+        if (!fb) return;
+        const { db, firestore } = fb;
+        return merge
+          ? firestore.setDoc(firestore.doc(db, col, id), payload, { merge: true })
+          : firestore.setDoc(firestore.doc(db, col, id), payload);
+      })
+      .catch(() => {});
+  };
+
+  const removeDoc = (col: string, id: string) => {
+    if (!isFirebaseConfigured) return;
+    getFirebase()
+      .then((fb) => {
+        if (!fb) return;
+        return fb.firestore.deleteDoc(fb.firestore.doc(fb.db, col, id));
+      })
+      .catch(() => {});
+  };
+
+  const updateBranding = (patch: Partial<BrandingSettings>) => {
+    setBranding((prev) => {
+      const next = { ...prev, ...patch };
+      syncDoc('settings', 'branding', next, true);
+      return next;
+    });
+  };
+
+  const addPengurus = (item: Omit<Pengurus, 'id'>) => {
+    const next: Pengurus = { ...item, id: `p-${Date.now()}` };
+    setPengurus((prev) => [next, ...prev]);
+    syncDoc('pengurus', next.id, next);
+  };
+
+  const addProker = (item: Omit<ProkerItem, 'id'>) => {
+    const next: ProkerItem = { ...item, id: `pr-${Date.now()}` };
+    setProkers((prev) => [next, ...prev]);
+    syncDoc('prokers', next.id, next);
+  };
+
+  const saveNewsArticle = (article: NewsArticle) => {
+    setNews((prev) => {
+      const exists = prev.some((n) => n.id === article.id);
+      const next = exists
+        ? prev.map((n) => (n.id === article.id ? article : n))
+        : [article, ...prev];
+      syncDoc('news', article.id, article);
+      return next;
+    });
+  };
+
+  const deleteNewsArticle = (id: string) => {
+    setNews((prev) => prev.filter((n) => n.id !== id));
+    removeDoc('news', id);
+  };
+
+  const createTicket: AppContextValue['createTicket'] = (type, data) => {
+    const num = Math.floor(100 + Math.random() * 899);
+    const code = `#${type}-${num}`;
+    const timestamp = nowFormatted();
+    const ticket: ServiceTicket = {
+      ...data,
+      id: `tk-${Date.now()}`,
+      code,
+      type,
+      status: 'Antre Verifikasi',
+      adminNote: 'Pengajuan Anda telah diterima dan sedang menunggu peninjauan pengurus.',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    setTickets((prev) => [ticket, ...prev]);
+    syncDoc('tickets', ticket.id, ticket);
+    return ticket;
+  };
+
+  const updateTicket = (id: string, patch: Partial<ServiceTicket>) => {
+    setTickets((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        const updated: ServiceTicket = {
+          ...t,
+          ...patch,
+          status: (patch.status ?? t.status) as TicketStatus,
+          updatedAt: nowFormatted(),
+        };
+        syncDoc('tickets', id, updated, true);
+        return updated;
+      })
+    );
+  };
+
+  const submitOprec: AppContextValue['submitOprec'] = (data) => {
+    const entry: OprecApplicant = {
+      ...data,
+      id: `op-${Date.now()}`,
+      status: 'Menunggu',
+      createdAt: nowFormatted(),
+    };
+    setOprecApplicants((prev) => [entry, ...prev]);
+    syncDoc('oprec', entry.id, entry);
+  };
+
+  const updateOprecStatus = (id: string, status: OprecApplicant['status']) => {
+    setOprecApplicants((prev) =>
+      prev.map((a) => {
+        if (a.id !== id) return a;
+        const updated = { ...a, status };
+        syncDoc('oprec', id, { status }, true);
+        return updated;
+      })
+    );
+  };
+
+  const loginAdmin = (email: string) => {
+    const found =
+      adminUsers.find((u) => u.email.toLowerCase() === email.toLowerCase()) ?? {
+        id: 'u-custom',
+        name: email.split('@')[0] || 'Admin Medinfo',
+        email,
+        role: 'Super Admin' as const,
+        dept: 'Medinfo' as const,
+      };
+    setCurrentAdmin(found);
+    localStorage.setItem('hk3_admin_session', JSON.stringify(found));
+    return true;
+  };
+
+  const logoutAdmin = () => {
+    setCurrentAdmin(null);
+    localStorage.removeItem('hk3_admin_session');
+  };
+
+  return (
+    <AppContext.Provider
+      value={{
+        branding,
+        updateBranding,
+        pengurus,
+        addPengurus,
+        prokers,
+        addProker,
+        news,
+        saveNewsArticle,
+        deleteNewsArticle,
+        tickets,
+        createTicket,
+        updateTicket,
+        oprecApplicants,
+        submitOprec,
+        updateOprecStatus,
+        adminUsers,
+        currentAdmin,
+        loginAdmin,
+        logoutAdmin,
+        firebaseActive: isFirebaseConfigured,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+// oxlint-disable-next-line react/only-export-components
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
