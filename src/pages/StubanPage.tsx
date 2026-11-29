@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle, Handshake } from '@phosphor-icons/react';
+import { ArrowUpRight, CheckCircle } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
-import { MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
+import { useGsapAnimations } from '../components/MotionPrimitives';
 import type { ServiceTicket } from '../types';
 
 export function StubanPage() {
@@ -51,16 +51,6 @@ export function StubanPage() {
           Wadah kolaborasi, pertukaran wawasan organisasi, dan kunjungan resmi antara HIMA K3 UNAIR dengan himpunan mahasiswa lintas universitas.
         </p>
       </div>
-
-      <MotionCard hoverLift={-2} className="mt-8 rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-6">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0D0D0F]">
-          <Handshake size={18} className="text-brand-primary" />
-          <span>Ketentuan Studi Banding & Kunjungan Resmi (Minimal H-14)</span>
-        </div>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#52525B]">
-          1. Pengajuan minimal H-14 sebelum usulan tanggal kunjungan (offline di Kampus B UNAIR atau online via Zoom). 2. Wajib melampirkan tautan surat permohonan resmi organisasi.
-        </p>
-      </MotionCard>
 
       {created ? (
         <div className="mt-8 rounded-[20px] bg-[#0E0E10] p-8 text-white">

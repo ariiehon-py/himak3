@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle, FolderOpen, UploadSimple } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { SOP_MEDPART_URL } from '../data/seedData';
-import { MotionCard, useGsapAnimations } from '../components/MotionPrimitives';
+import { useGsapAnimations } from '../components/MotionPrimitives';
 import type { ServiceTicket } from '../types';
 
 export function MedpartPage() {
@@ -69,40 +69,30 @@ export function MedpartPage() {
 
   return (
     <div ref={pageRef} className="mx-auto max-w-[960px] px-6 py-16">
-      <div data-gsap="hero-item">
-        <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
-          [EKSTERNAL · DEPARTEMEN MEDINFO]
-        </p>
-        <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
-          Pengajuan Media Partner.
-        </h1>
-        <p className="mt-2 text-[15px] text-[#52525B]">
-          Layanan publikasi kerja sama media partner HIMA K3 UNAIR
-        </p>
-      </div>
-
-      <MotionCard hoverLift={-2} className="mt-8 rounded-2xl bg-[#0E0E10] p-6 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span
-            className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase"
-            style={{ color: 'var(--brand-accent)' }}
-          >
-            SOP & SYARAT KETENTUAN MEDIA PARTNER
-          </span>
-          <a
-            href={SOP_MEDPART_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#27272A] bg-[#161618] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:border-brand-accent"
-          >
-            <FolderOpen size={14} />
-            <span>Buka Folder SOP & Logo</span>
-          </a>
+      <div data-gsap="hero-item" className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-[12px] font-semibold uppercase" style={{ color: 'var(--brand-primary)' }}>
+            [EKSTERNAL · DEPARTEMEN MEDINFO]
+          </p>
+          <h1 className="mt-2 text-[38px] font-semibold text-[#0D0D0F] sm:text-[48px]">
+            Pengajuan Media Partner.
+          </h1>
+          <p className="mt-2 text-[15px] text-[#52525B]">
+            Layanan publikasi kerja sama media partner HIMA K3 UNAIR
+          </p>
         </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-[#A1A1AA]">
-          1. Pengajuan wajib dikirim maksimal H-7 sebelum tanggal tayang. 2. Cantumkan logo resmi HIMA K3 UNAIR pada poster HD. 3. Unggah poster HD beserta caption lengkap pada formulir di bawah ini.
-        </p>
-      </MotionCard>
+
+        <a
+          href={SOP_MEDPART_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#E4E4E7] bg-[#0E0E10] px-4 py-2.5 text-[12px] font-semibold text-white transition-all hover:opacity-90"
+        >
+          <FolderOpen size={15} />
+          <span>Buka Folder SOP & Logo</span>
+          <ArrowUpRight size={14} />
+        </a>
+      </div>
 
       {created ? (
         <div className="mt-8 rounded-[20px] bg-[#0E0E10] p-8 text-white">
