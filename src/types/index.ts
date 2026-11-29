@@ -94,6 +94,11 @@ export interface BrandingSettings {
   youtubeUrl: string;
   oprecOpen: boolean;
   oprecDeadline: string;
+  agendaLabel: string;
+  agendaTitle: string;
+  agendaOrganizer: string;
+  agendaDatePlace: string;
+  agendaLink: string;
 }
 
 export interface BankMateriItem {

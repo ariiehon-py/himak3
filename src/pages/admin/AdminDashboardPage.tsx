@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Cake } from '@phosphor-icons/react';
+import { ArrowUpRight, Cake, CalendarBlank, CheckCircle } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
 
 function getUpcomingBirthdays(
@@ -33,7 +33,41 @@ function getUpcomingBirthdays(
 }
 
 export function AdminDashboardPage() {
-  const { tickets, pengurus, oprecApplicants, branding } = useApp();
+  const { tickets, pengurus, oprecApplicants, branding, updateBranding } = useApp();
+
+  const [agendaLabel, setAgendaLabel] = useState(branding.agendaLabel);
+  const [agendaTitle, setAgendaTitle] = useState(branding.agendaTitle);
+  const [agendaOrganizer, setAgendaOrganizer] = useState(branding.agendaOrganizer);
+  const [agendaDatePlace, setAgendaDatePlace] = useState(branding.agendaDatePlace);
+  const [agendaLink, setAgendaLink] = useState(branding.agendaLink);
+  const [agendaSaved, setAgendaSaved] = useState(false);
+
+  useEffect(() => {
+    setAgendaLabel(branding.agendaLabel);
+    setAgendaTitle(branding.agendaTitle);
+    setAgendaOrganizer(branding.agendaOrganizer);
+    setAgendaDatePlace(branding.agendaDatePlace);
+    setAgendaLink(branding.agendaLink);
+  }, [
+    branding.agendaLabel,
+    branding.agendaTitle,
+    branding.agendaOrganizer,
+    branding.agendaDatePlace,
+    branding.agendaLink,
+  ]);
+
+  const handleSaveAgenda = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateBranding({
+      agendaLabel: agendaLabel.trim() || 'AGENDA TERDEKAT',
+      agendaTitle: agendaTitle.trim() || 'Agenda HIMA K3 UNAIR',
+      agendaOrganizer: agendaOrganizer.trim() || branding.cabinetName,
+      agendaDatePlace: agendaDatePlace.trim() || 'Segera hadir',
+      agendaLink: agendaLink.trim() || '/proker',
+    });
+    setAgendaSaved(true);
+    setTimeout(() => setAgendaSaved(false), 2500);
+  };
 
   const upcoming = useMemo(() => getUpcomingBirthdays(pengurus), [pengurus]);
 
@@ -153,6 +187,174 @@ export function AdminDashboardPage() {
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Agenda Mendatang (Beranda Hero Spotlight) Editor */}
+      <div className="mt-8 grid gap-6 xl:grid-cols-12">
+        <form
+          onSubmit={handleSaveAgenda}
+          className="space-y-4 rounded-2xl border border-[#E4E4E7] bg-white p-6 xl:col-span-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] pb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F5F5F5] text-brand-primary">
+                <CalendarBlank size={18} weight="bold" />
+              </span>
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#0D0D0F]">
+                  Agenda Mendatang (Kartu Beranda)
+                </h2>
+                <p className="text-[12px] text-[#52525B]">
+                  Edit kartu agenda yang tampil di bagian kanan bawah banner Beranda secara langsung.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="agenda-label"
+                className="block text-[12px] font-semibold text-[#0D0D0F]"
+              >
+                Label Atas
+              </label>
+              <input
+                id="agenda-label"
+                value={agendaLabel}
+                onChange={(e) => setAgendaLabel(e.target.value)}
+                placeholder="AGENDA TERDEKAT"
+                className="mt-1.5 h-10 w-full rounded-[10px] border border-[#E4E4E7] px-3 text-[13px] focus:border-brand-primary focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="agenda-title"
+                className="block text-[12px] font-semibold text-[#0D0D0F]"
+              >
+                Nama Agenda / Event
+              </label>
+              <input
+                id="agenda-title"
+                required
+                value={agendaTitle}
+                onChange={(e) => setAgendaTitle(e.target.value)}
+                placeholder="Contoh: Seminar Nasional K3 2026"
+                className="mt-1.5 h-10 w-full rounded-[10px] border border-[#E4E4E7] px-3 text-[13px] focus:border-brand-primary focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="agenda-organizer"
+                className="block text-[12px] font-semibold text-[#0D0D0F]"
+              >
+                Penyelenggara / Departemen
+              </label>
+              <input
+                id="agenda-organizer"
+                value={agendaOrganizer}
+                onChange={(e) => setAgendaOrganizer(e.target.value)}
+                placeholder="Contoh: Kabinet Adyanala / Ilpres"
+                className="mt-1.5 h-10 w-full rounded-[10px] border border-[#E4E4E7] px-3 text-[13px] focus:border-brand-primary focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="agenda-dateplace"
+                className="block text-[12px] font-semibold text-[#0D0D0F]"
+              >
+                Tanggal & Lokasi
+              </label>
+              <input
+                id="agenda-dateplace"
+                value={agendaDatePlace}
+                onChange={(e) => setAgendaDatePlace(e.target.value)}
+                placeholder="Contoh: 05 Des 2026 · Vokasi UNAIR"
+                className="mt-1.5 h-10 w-full rounded-[10px] border border-[#E4E4E7] px-3 text-[13px] focus:border-brand-primary focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="agenda-link"
+              className="block text-[12px] font-semibold text-[#0D0D0F]"
+            >
+              Link Tujuan saat Diklik
+            </label>
+            <input
+              id="agenda-link"
+              value={agendaLink}
+              onChange={(e) => setAgendaLink(e.target.value)}
+              placeholder="/proker atau https://..."
+              className="mt-1.5 h-10 w-full rounded-[10px] border border-[#E4E4E7] px-3 text-[13px] focus:border-brand-primary focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-[#71717A]">
+              Isi path halaman web (mis. <code>/proker</code>, <code>/oprec</code>) atau tautan pendaftaran eksternal (mis. <code>https://bit.ly/...</code>).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E4E7] pt-4">
+            {agendaSaved ? (
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-primary">
+                <CheckCircle size={16} weight="fill" /> Agenda Mendatang berhasil diperbarui di Beranda!
+              </span>
+            ) : (
+              <span className="text-[12px] text-[#71717A]">
+                Perubahan otomatis tersimpan & langsung tampil di Beranda.
+              </span>
+            )}
+            <button
+              type="submit"
+              className="cursor-pointer rounded-full bg-[#0D0D0F] px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              Simpan Agenda
+            </button>
+          </div>
+        </form>
+
+        {/* Live Preview of the Hero Spotlight Glass Card */}
+        <div className="flex flex-col justify-between rounded-2xl bg-[#0E0E10] p-6 text-white xl:col-span-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase" style={{ color: 'var(--brand-accent)' }}>
+              ● PREVIEW KARTU BERANDA
+            </p>
+            <p className="mt-1 text-[12px] text-[#A1A1AA]">
+              Tampilan kartu agenda di halaman utama:
+            </p>
+          </div>
+
+          <div className="my-5 flex justify-center">
+            <div className="glass-card w-full max-w-[272px] rounded-2xl p-4 text-white">
+              <div className="glass-inner flex h-28 flex-col justify-between rounded-[10px] p-3">
+                <span
+                  className="text-[11px] font-semibold uppercase"
+                  style={{ color: 'var(--brand-accent)' }}
+                >
+                  {agendaLabel || 'AGENDA TERDEKAT'}
+                </span>
+                <p className="line-clamp-2 text-[14px] font-semibold text-[#FAFAFA]">
+                  {agendaTitle || 'Nama Agenda'}
+                </p>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-medium text-[#FAFAFA]">
+                    {agendaOrganizer || branding.cabinetName}
+                  </p>
+                  <p className="truncate text-[11px] text-[#D4D4D8]">
+                    {agendaDatePlace || 'Tanggal · Lokasi'}
+                  </p>
+                </div>
+                <ArrowUpRight size={16} className="shrink-0 text-[#FAFAFA]" />
+              </div>
+            </div>
+          </div>
+
+          <p className="truncate text-[11px] text-[#71717A]">
+            Tujuan klik: <span className="text-[#D4D4D8]">{agendaLink || '/proker'}</span>
+          </p>
         </div>
       </div>
     </div>

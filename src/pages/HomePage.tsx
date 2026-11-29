@@ -188,32 +188,56 @@ export function HomePage() {
               </div>
 
               {/* Frosted Glassmorphism Spotlight Card */}
-              <Link
-                to="/proker"
-                className="glass-card group block w-full max-w-[272px] rounded-2xl p-4 text-white transition-transform hover:-translate-y-0.5"
-              >
-                <div className="glass-inner flex h-28 flex-col justify-between rounded-[10px] p-3">
-                  <span
-                    className="text-[11px] font-semibold uppercase"
-                    style={{ color: 'var(--brand-accent)' }}
+              {(() => {
+                const agendaHref = branding.agendaLink?.trim() || '/proker';
+                const isExternal = /^https?:\/\//i.test(agendaHref);
+                const cardContent = (
+                  <>
+                    <div className="glass-inner flex h-28 flex-col justify-between rounded-[10px] p-3">
+                      <span
+                        className="text-[11px] font-semibold uppercase"
+                        style={{ color: 'var(--brand-accent)' }}
+                      >
+                        {branding.agendaLabel || 'AGENDA TERDEKAT'}
+                      </span>
+                      <p className="line-clamp-2 text-[14px] font-semibold text-[#FAFAFA]">
+                        {branding.agendaTitle || 'Seminar Nasional K3 2026'}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[12px] font-medium text-[#FAFAFA]">
+                          {branding.agendaOrganizer || branding.cabinetName}
+                        </p>
+                        <p className="truncate text-[11px] text-[#D4D4D8]">
+                          {branding.agendaDatePlace || 'Segera hadir'}
+                        </p>
+                      </div>
+                      <ArrowUpRight
+                        size={16}
+                        className="shrink-0 text-[#FAFAFA] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      />
+                    </div>
+                  </>
+                );
+                const cardClass =
+                  'glass-card group block w-full max-w-[272px] rounded-2xl p-4 text-white transition-transform hover:-translate-y-0.5';
+
+                return isExternal ? (
+                  <a
+                    href={agendaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cardClass}
                   >
-                    AGENDA TERDEKAT
-                  </span>
-                  <p className="text-[14px] font-semibold text-[#FAFAFA]">
-                    Seminar Nasional K3 2026
-                  </p>
-                </div>
-                <div className="mt-3 flex items-center justify-between">
-                  <div>
-                    <p className="text-[12px] font-medium text-[#FAFAFA]">Kabinet Adyanala</p>
-                    <p className="text-[11px] text-[#D4D4D8]">05 Des 2026 · Vokasi UNAIR</p>
-                  </div>
-                  <ArrowUpRight
-                    size={16}
-                    className="text-[#FAFAFA] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  />
-                </div>
-              </Link>
+                    {cardContent}
+                  </a>
+                ) : (
+                  <Link to={agendaHref} className={cardClass}>
+                    {cardContent}
+                  </Link>
+                );
+              })()}
             </div>
           </div>
         </div>

@@ -26,6 +26,11 @@ export const DEFAULT_BRANDING: BrandingSettings = {
   youtubeUrl: YOUTUBE_COMPRO_EMBED,
   oprecOpen: true,
   oprecDeadline: '15 Desember 2026 · 23:59 WIB',
+  agendaLabel: 'AGENDA TERDEKAT',
+  agendaTitle: 'Seminar Nasional K3 2026',
+  agendaOrganizer: 'Kabinet Adyanala',
+  agendaDatePlace: '05 Des 2026 · Vokasi UNAIR',
+  agendaLink: '/proker',
 };
 
 export const DEPARTMENTS: DepartmentInfo[] = [

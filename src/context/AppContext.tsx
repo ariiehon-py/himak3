@@ -71,9 +71,10 @@ function nowFormatted(): string {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [branding, setBranding] = useState<BrandingSettings>(() =>
-    loadLocal('hk3_branding_v2', DEFAULT_BRANDING)
-  );
+  const [branding, setBranding] = useState<BrandingSettings>(() => ({
+    ...DEFAULT_BRANDING,
+    ...loadLocal('hk3_branding_v2', DEFAULT_BRANDING),
+  }));
   const [pengurus, setPengurus] = useState<Pengurus[]>(() =>
     loadLocal('hk3_pengurus_v2', pengurusRaw as Pengurus[])
   );
