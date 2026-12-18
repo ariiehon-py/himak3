@@ -3,6 +3,7 @@ import type {
   BankMateriItem,
   BrandingSettings,
   DepartmentInfo,
+  GalleryItem,
   NewsArticle,
   OprecApplicant,
   ProkerItem,
@@ -31,6 +32,16 @@ export const DEFAULT_BRANDING: BrandingSettings = {
   agendaOrganizer: 'Kabinet Adyanala',
   agendaDatePlace: '05 Des 2026 · Vokasi UNAIR',
   agendaLink: '/proker',
+  kahimaName: 'Gustyas Fahmi',
+  kahimaRole: 'Ketua Himpunan · HIMA K3 UNAIR',
+  kahimaQuote:
+    'HIMA K3 bukan sekadar tempat menjalankan program kerja, melainkan rumah tumbuh bersama — tempat mahasiswa K3 bebas menyuarakan gagasan dan memberi dampak nyata bagi masyarakat.',
+  kahimaPhotoUrl: '',
+  wakahimaName: 'Kisa Audrey',
+  wakahimaRole: 'Wakil Ketua Himpunan · HIMA K3 UNAIR',
+  wakahimaQuote:
+    'Sinergi antardepartemen, keterbukaan layanan digital, dan semangat kolaborasi menjadi kunci agar setiap langkah Kabinet Adyanala terasa dekat dan relevan bagi seluruh mahasiswa.',
+  wakahimaPhotoUrl: '',
 };
 
 export const DEPARTMENTS: DepartmentInfo[] = [
@@ -511,6 +522,40 @@ export const BANK_MATERI: BankMateriItem[] = [
 ];
 
 export const INITIAL_NEWS: NewsArticle[] = [];
+
+export const INITIAL_GALLERY: GalleryItem[] = [
+  {
+    id: 'gal-1',
+    label: 'OKTOBER 2026 · PSDM & ILPRES',
+    title: 'SHIELD & Praktik Pemadaman Kebakaran PJK3',
+    description:
+      'Orientasi mahasiswa baru & simulasi tanggap darurat api Fakultas Vokasi UNAIR.',
+    imageUrl: '',
+    theme: 'dark',
+    featured: true,
+    order: 0,
+  },
+  {
+    id: 'gal-2',
+    label: 'HUBLU SOSMAS · NOV 2026',
+    title: 'ONPOSH: Pengabdian Desa Berbasis 4 Pilar K3',
+    description: '',
+    imageUrl: '',
+    theme: 'light',
+    featured: false,
+    order: 1,
+  },
+  {
+    id: 'gal-3',
+    label: 'SENIORA & EKRAF · 2026',
+    title: 'K3 Sport Cup & Workshop Kewirausahaan OSHTEN',
+    description: '',
+    imageUrl: '',
+    theme: 'slate',
+    featured: false,
+    order: 2,
+  },
+];
 
 export const INITIAL_TICKETS: ServiceTicket[] = [];
 

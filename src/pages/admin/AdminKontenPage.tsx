@@ -1,9 +1,35 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Plus, Trash, X } from '@phosphor-icons/react';
+import { ArrowUpRight, CheckCircle, Plus, Trash, UploadSimple, X } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
 import { DEPARTMENTS } from '../../data/seedData';
-import type { DepartmentKey, Pengurus, ProkerItem } from '../../types';
+import type { DepartmentKey, GalleryItem, Pengurus, ProkerItem } from '../../types';
+
+function compressImageToDataUrl(file: File, maxWidth = 1200, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file'));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('Format gambar tidak valid'));
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export function AdminKontenPage() {
   const {
@@ -17,9 +43,14 @@ export function AdminKontenPage() {
     addProker,
     updateProker,
     deleteProker,
+    gallery,
+    addGalleryItem,
+    updateGalleryItem,
+    deleteGalleryItem,
+    setFeaturedGalleryItem,
   } = useApp();
 
-  const [tab, setTab] = useState<'pengurus' | 'berita' | 'proker'>('pengurus');
+  const [tab, setTab] = useState<'pengurus' | 'berita' | 'proker' | 'dokumentasi'>('pengurus');
   const [selectedDept, setSelectedDept] = useState<DepartmentKey>('BPH');
   const [selectedProkerDept, setSelectedProkerDept] = useState<DepartmentKey>('BPH');
   const [search, setSearch] = useState('');
@@ -40,6 +71,18 @@ export function AdminKontenPage() {
   const [prTimeline, setPrTimeline] = useState('');
   const [prStatus, setPrStatus] = useState<ProkerItem['status']>('Berjalan');
   const [prDesc, setPrDesc] = useState('');
+
+  // Dokumentasi Pilihan form state (Add / Edit)
+  const [showGalleryForm, setShowGalleryForm] = useState(false);
+  const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
+  const [gLabel, setGLabel] = useState('');
+  const [gTitle, setGTitle] = useState('');
+  const [gDesc, setGDesc] = useState('');
+  const [gImageUrl, setGImageUrl] = useState('');
+  const [gTheme, setGTheme] = useState<GalleryItem['theme']>('dark');
+  const [gLink, setGLink] = useState('');
+  const [gFeatured, setGFeatured] = useState(false);
+  const [gUploadError, setGUploadError] = useState('');
 
   const openNewPengurus = () => {
     setEditingPengurusId(null);
@@ -128,6 +171,66 @@ export function AdminKontenPage() {
     setEditingProkerId(null);
   };
 
+  const openNewGallery = () => {
+    setEditingGalleryId(null);
+    setGLabel('');
+    setGTitle('');
+    setGDesc('');
+    setGImageUrl('');
+    setGTheme('dark');
+    setGLink('');
+    setGFeatured(gallery.length === 0);
+    setGUploadError('');
+    setShowGalleryForm(true);
+  };
+
+  const openEditGallery = (item: GalleryItem) => {
+    setEditingGalleryId(item.id);
+    setGLabel(item.label);
+    setGTitle(item.title);
+    setGDesc(item.description || '');
+    setGImageUrl(item.imageUrl || '');
+    setGTheme(item.theme);
+    setGLink(item.link || '');
+    setGFeatured(Boolean(item.featured));
+    setGUploadError('');
+    setShowGalleryForm(true);
+  };
+
+  const handleGalleryFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setGUploadError('');
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      setGImageUrl(dataUrl);
+    } catch {
+      setGUploadError('Gagal memproses gambar. Gunakan file JPG/PNG/WebP.');
+    }
+  };
+
+  const handleSaveGallery = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gTitle.trim()) return;
+    const payload = {
+      label: gLabel.trim() || 'DOKUMENTASI HIMA K3',
+      title: gTitle.trim(),
+      description: gDesc.trim(),
+      imageUrl: gImageUrl.trim(),
+      theme: gTheme,
+      link: gLink.trim(),
+      featured: gFeatured,
+    };
+    if (editingGalleryId) {
+      updateGalleryItem(editingGalleryId, payload);
+      if (gFeatured) setFeaturedGalleryItem(editingGalleryId);
+    } else {
+      addGalleryItem(payload);
+    }
+    setShowGalleryForm(false);
+    setEditingGalleryId(null);
+  };
+
   const normalizedSearch = search.trim().toLowerCase();
   const visiblePengurus = pengurus.filter((p) => {
     if (normalizedSearch) {
@@ -148,7 +251,7 @@ export function AdminKontenPage() {
         <div>
           <h1 className="text-[28px] font-semibold text-[#0D0D0F]">Manajemen Konten</h1>
           <p className="mt-1 text-[13px] text-[#52525B]">
-            Kelola data pengurus per departemen, artikel berita, dan daftar program kerja.
+            Kelola data pengurus per departemen, artikel berita, program kerja, dan dokumentasi pilihan beranda.
           </p>
         </div>
 
@@ -182,6 +285,16 @@ export function AdminKontenPage() {
             <span>Tambah Proker</span>
           </button>
         )}
+        {tab === 'dokumentasi' && (
+          <button
+            type="button"
+            onClick={openNewGallery}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0D0D0F] px-5 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"
+          >
+            <Plus size={15} />
+            <span>Tambah Dokumentasi</span>
+          </button>
+        )}
       </div>
 
       {/* Main Section Tabs */}
@@ -191,6 +304,7 @@ export function AdminKontenPage() {
             { key: 'pengurus' as const, label: `Data Pengurus (${pengurus.length})` },
             { key: 'berita' as const, label: `Berita (${news.length})` },
             { key: 'proker' as const, label: `Proker (${prokers.length})` },
+            { key: 'dokumentasi' as const, label: `Dokumentasi Pilihan (${gallery.length})` },
           ].map((t) => (
             <button
               key={t.key}
@@ -199,6 +313,7 @@ export function AdminKontenPage() {
                 setTab(t.key);
                 setShowPengurusForm(false);
                 setShowProkerForm(false);
+                setShowGalleryForm(false);
               }}
               className={`cursor-pointer rounded-full px-4 py-2 text-[12px] font-semibold transition-colors ${
                 tab === t.key
@@ -621,6 +736,315 @@ export function AdminKontenPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* TAB 4: DOKUMENTASI PILIHAN BERANDA */}
+      {tab === 'dokumentasi' && (
+        <div className="mt-6 space-y-5">
+          {showGalleryForm && (
+            <form
+              onSubmit={handleSaveGallery}
+              className="space-y-4 rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] p-5"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-semibold text-[#0D0D0F]">
+                  {editingGalleryId ? 'Edit Dokumentasi Pilihan' : 'Tambah Dokumentasi Pilihan'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowGalleryForm(false)}
+                  aria-label="Tutup form dokumentasi"
+                  className="cursor-pointer p-1 text-[#52525B] hover:text-[#0D0D0F]"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[#0D0D0F]">
+                    Label Tanggal & Departemen *
+                  </label>
+                  <input
+                    required
+                    value={gLabel}
+                    onChange={(e) => setGLabel(e.target.value)}
+                    placeholder="Contoh: OKTOBER 2026 · PSDM & ILPRES"
+                    className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-[13px] focus:border-brand-primary focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[#0D0D0F]">
+                    Judul Kegiatan *
+                  </label>
+                  <input
+                    required
+                    value={gTitle}
+                    onChange={(e) => setGTitle(e.target.value)}
+                    placeholder="Contoh: SHIELD & Praktik Pemadaman Kebakaran"
+                    className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-[13px] focus:border-brand-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[#0D0D0F]">
+                  Deskripsi Singkat (Opsional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={gDesc}
+                  onChange={(e) => setGDesc(e.target.value)}
+                  placeholder="Ringkasan singkat dokumentasi kegiatan..."
+                  className="w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-[13px] focus:border-brand-primary focus:outline-none"
+                />
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[#0D0D0F]">
+                    Foto Dokumentasi (Upload atau URL)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      value={gImageUrl.startsWith('data:') ? '(Foto terupload dari perangkat)' : gImageUrl}
+                      onChange={(e) => setGImageUrl(e.target.value)}
+                      placeholder="https://... atau klik Upload"
+                      className="h-10 flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-[13px] focus:border-brand-primary focus:outline-none"
+                    />
+                    <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-[12px] font-semibold text-[#0D0D0F] hover:bg-[#E4E4E7]/50">
+                      <UploadSimple size={14} />
+                      <span>Upload</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleGalleryFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                    {gImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setGImageUrl('')}
+                        className="h-10 cursor-pointer rounded-xl border border-[#E4E4E7] bg-white px-3 text-[12px] font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                  {gUploadError && (
+                    <p className="mt-1 text-[11px] text-red-600">{gUploadError}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[#0D0D0F]">
+                    Link Tujuan (Opsional)
+                  </label>
+                  <input
+                    value={gLink}
+                    onChange={(e) => setGLink(e.target.value)}
+                    placeholder="Contoh: /proker atau https://drive.google.com/..."
+                    className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-[13px] focus:border-brand-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {gImageUrl && (
+                <div className="relative h-36 w-full max-w-sm overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#0E0E10]">
+                  <img
+                    src={gImageUrl}
+                    alt="Preview dokumentasi"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[12px] font-medium text-[#52525B]">
+                      Tema Kartu (jika tanpa foto):
+                    </span>
+                    {(
+                      [
+                        { key: 'dark', label: 'Gelap' },
+                        { key: 'light', label: 'Terang' },
+                        { key: 'slate', label: 'Slate' },
+                      ] as const
+                    ).map((th) => (
+                      <button
+                        key={th.key}
+                        type="button"
+                        onClick={() => setGTheme(th.key)}
+                        className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold ${
+                          gTheme === th.key
+                            ? 'bg-[#0E0E10] text-white'
+                            : 'border border-[#E4E4E7] bg-white text-[#52525B]'
+                        }`}
+                      >
+                        {th.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#0D0D0F]">
+                    <input
+                      type="checkbox"
+                      checked={gFeatured}
+                      onChange={(e) => setGFeatured(e.target.checked)}
+                      className="h-4 w-4 rounded accent-[#0369A1]"
+                    />
+                    <span>Jadikan Kartu Utama (Bento Besar)</span>
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowGalleryForm(false)}
+                    className="cursor-pointer rounded-full border border-[#E4E4E7] bg-white px-4 py-2 text-[12px] font-semibold text-[#52525B] hover:bg-[#F5F5F5]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="cursor-pointer rounded-full bg-[#0D0D0F] px-5 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+                  >
+                    {editingGalleryId ? 'Simpan Perubahan' : 'Simpan Dokumentasi'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          <p className="text-[12px] text-[#52525B]">
+            Kartu bertanda <strong>Utama</strong> tampil di slot besar kiri pada bagian{' '}
+            <em>Dokumentasi Pilihan</em> di Beranda. Kartu ke-2 & ke-3 tampil di sisi kanan, dan
+            kartu tambahan tampil di baris bawah.
+          </p>
+
+          {gallery.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {gallery.map((item) => {
+                const hasImg = Boolean(item.imageUrl?.trim());
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white"
+                  >
+                    {/* Visual Thumbnail / Card Preview */}
+                    <div
+                      className={`relative flex h-36 flex-col justify-between p-4 ${
+                        hasImg
+                          ? 'bg-[#0E0E10] text-white'
+                          : item.theme === 'light'
+                            ? 'bg-[#F5F5F5] text-[#0D0D0F]'
+                            : item.theme === 'slate'
+                              ? 'bg-[#161B22] text-white'
+                              : 'bg-[#0E0E10] text-white'
+                      }`}
+                    >
+                      {hasImg && (
+                        <>
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/20" />
+                        </>
+                      )}
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <span className="truncate text-[10px] font-semibold uppercase opacity-90">
+                          {item.label}
+                        </span>
+                        {item.featured && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#38BDF8] px-2 py-0.5 text-[10px] font-bold text-[#0E0E10]">
+                            <CheckCircle size={10} weight="fill" />
+                            Utama
+                          </span>
+                        )}
+                      </div>
+                      <p className="relative z-10 line-clamp-2 text-[15px] font-semibold leading-snug">
+                        {item.title}
+                      </p>
+                    </div>
+
+                    {/* Card Meta & Actions */}
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <p className="line-clamp-2 text-[12px] text-[#52525B]">
+                          {item.description || 'Tanpa deskripsi tambahan.'}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#52525B]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F5F5] px-2.5 py-0.5">
+                            {hasImg ? 'Dengan Foto' : `Tema ${item.theme}`}
+                          </span>
+                          {item.link && (
+                            <span className="inline-flex items-center gap-0.5 truncate rounded-full bg-[#F5F5F5] px-2.5 py-0.5">
+                              <ArrowUpRight size={11} />
+                              {item.link}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-[#E4E4E7] pt-3">
+                        {!item.featured ? (
+                          <button
+                            type="button"
+                            onClick={() => setFeaturedGalleryItem(item.id)}
+                            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-brand-primary hover:underline"
+                          >
+                            <CheckCircle size={12} />
+                            <span>Jadikan Utama</span>
+                          </button>
+                        ) : (
+                          <span className="text-[11px] font-medium text-[#52525B]">
+                            Slot Bento Utama
+                          </span>
+                        )}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditGallery(item)}
+                            className="cursor-pointer rounded-full border border-[#E4E4E7] bg-[#F5F5F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#0D0D0F] hover:bg-[#E4E4E7]/70"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteGalleryItem(item.id)}
+                            aria-label={`Hapus dokumentasi ${item.title}`}
+                            className="cursor-pointer p-1 text-[#52525B] hover:text-red-600"
+                            title="Hapus"
+                          >
+                            <Trash size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-[#E4E4E7] bg-[#F5F5F5] p-10 text-center">
+              <p className="text-[14px] font-medium text-[#0D0D0F]">
+                Belum ada Dokumentasi Pilihan.
+              </p>
+              <button
+                type="button"
+                onClick={openNewGallery}
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0D0D0F] px-4 py-2 text-[12px] font-semibold text-white"
+              >
+                <Plus size={14} />
+                <span>Tambah Dokumentasi Pertama</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

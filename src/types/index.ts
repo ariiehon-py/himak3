@@ -99,6 +99,14 @@ export interface BrandingSettings {
   agendaOrganizer: string;
   agendaDatePlace: string;
   agendaLink: string;
+  kahimaName?: string;
+  kahimaRole?: string;
+  kahimaQuote?: string;
+  kahimaPhotoUrl?: string;
+  wakahimaName?: string;
+  wakahimaRole?: string;
+  wakahimaQuote?: string;
+  wakahimaPhotoUrl?: string;
 }
 
 export interface BankMateriItem {
@@ -120,6 +128,18 @@ export interface OprecApplicant {
   motivation: string;
   status: 'Menunggu' | 'Lolos Berkas' | 'Diterima';
   createdAt: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  label: string; // e.g. "OKTOBER 2026 · PSDM & ILPRES"
+  title: string;
+  description?: string;
+  imageUrl?: string;
+  theme: 'dark' | 'light' | 'slate';
+  link?: string;
+  featured?: boolean;
+  order: number;
 }
 
 export interface AdminUser {

@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { AppProvider } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { Preloader } from './components/Preloader';
 import { ScrollProgressBar, SmoothScroll } from './components/SmoothScroll';
 import { PageTransition } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
@@ -76,6 +77,7 @@ function RouteFallback() {
 function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white">
+      <Preloader />
       <ScrollProgressBar />
       <Navbar />
       <main className="flex-1">
