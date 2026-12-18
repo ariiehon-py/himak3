@@ -3,6 +3,7 @@ import pengurusRaw from '../data/pengurus.json';
 import {
   DEFAULT_BRANDING,
   INITIAL_ADMIN_USERS,
+  INITIAL_GALLERY,
   INITIAL_NEWS,
   INITIAL_OPREC_APPLICANTS,
   INITIAL_PROKERS,
@@ -12,6 +13,7 @@ import { getFirebase, isFirebaseConfigured, stripUndefined } from '../lib/fireba
 import type {
   AdminUser,
   BrandingSettings,
+  GalleryItem,
   NewsArticle,
   OprecApplicant,
   Pengurus,
@@ -33,8 +35,13 @@ interface AppContextValue {
   updateProker: (id: string, patch: Partial<ProkerItem>) => void;
   deleteProker: (id: string) => void;
   news: NewsArticle[];
-  saveNewsArticle: (article: NewsArticle) => void;
+  saveNewsArticle: (article: NewsArticle) => Promise<void>;
   deleteNewsArticle: (id: string) => void;
+  gallery: GalleryItem[];
+  addGalleryItem: (item: Omit<GalleryItem, 'id' | 'order'>) => void;
+  updateGalleryItem: (id: string, patch: Partial<GalleryItem>) => void;
+  deleteGalleryItem: (id: string) => void;
+  setFeaturedGalleryItem: (id: string) => void;
   tickets: ServiceTicket[];
   createTicket: (
     type: TicketType,
@@ -62,6 +69,14 @@ function loadLocal<T>(key: string, fallback: T): T {
   }
 }
 
+function saveLocal(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn(`[HIMA K3] localStorage quota exceeded for ${key}:`, err);
+  }
+}
+
 function nowFormatted(): string {
   const d = new Date();
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -84,6 +99,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [news, setNews] = useState<NewsArticle[]>(() =>
     loadLocal('hk3_news_v2', INITIAL_NEWS)
   );
+  const [gallery, setGallery] = useState<GalleryItem[]>(() =>
+    loadLocal('hk3_gallery_v1', INITIAL_GALLERY)
+  );
   const [tickets, setTickets] = useState<ServiceTicket[]>(() =>
     loadLocal('hk3_tickets_v2', INITIAL_TICKETS)
   );
@@ -100,27 +118,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.style.setProperty('--brand-primary', branding.primaryColor);
     root.style.setProperty('--brand-accent', branding.accentColor);
-    localStorage.setItem('hk3_branding_v2', JSON.stringify(branding));
+    saveLocal('hk3_branding_v2', branding);
   }, [branding]);
 
   useEffect(() => {
-    localStorage.setItem('hk3_pengurus_v2', JSON.stringify(pengurus));
+    saveLocal('hk3_pengurus_v2', pengurus);
   }, [pengurus]);
 
   useEffect(() => {
-    localStorage.setItem('hk3_prokers_v2', JSON.stringify(prokers));
+    saveLocal('hk3_prokers_v2', prokers);
   }, [prokers]);
 
   useEffect(() => {
-    localStorage.setItem('hk3_news_v2', JSON.stringify(news));
+    saveLocal('hk3_news_v2', news);
   }, [news]);
 
   useEffect(() => {
-    localStorage.setItem('hk3_tickets_v2', JSON.stringify(tickets));
+    saveLocal('hk3_gallery_v1', gallery);
+  }, [gallery]);
+
+  useEffect(() => {
+    saveLocal('hk3_tickets_v2', tickets);
   }, [tickets]);
 
   useEffect(() => {
-    localStorage.setItem('hk3_oprec_v2', JSON.stringify(oprecApplicants));
+    saveLocal('hk3_oprec_v2', oprecApplicants);
   }, [oprecApplicants]);
 
   // Live Firestore sync when .env Firebase keys are present (lazy-loaded)
@@ -161,6 +183,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       unsubs.push(
         firestore.onSnapshot(
+          firestore.collection(db, 'gallery'),
+          (snap) => {
+            if (snap.empty) return;
+            const list = snap.docs
+              .map((d) => d.data() as GalleryItem)
+              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            setGallery(list);
+          },
+          () => {}
+        )
+      );
+
+      unsubs.push(
+        firestore.onSnapshot(
           firestore.collection(db, 'oprec'),
           (snap) => {
             const list = snap.docs
@@ -191,18 +227,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const syncDoc = (col: string, id: string, data: object, merge = false) => {
+  const syncDocStrict = async (col: string, id: string, data: object, merge = false): Promise<void> => {
     if (!isFirebaseConfigured) return;
     const payload = stripUndefined(data as Record<string, unknown>);
-    getFirebase()
-      .then((fb) => {
-        if (!fb) return;
-        const { db, firestore } = fb;
-        return merge
-          ? firestore.setDoc(firestore.doc(db, col, id), payload, { merge: true })
-          : firestore.setDoc(firestore.doc(db, col, id), payload);
-      })
-      .catch(() => {});
+    const fb = await getFirebase();
+    if (!fb) return;
+    const { db, firestore } = fb;
+    if (merge) {
+      await firestore.setDoc(firestore.doc(db, col, id), payload, { merge: true });
+    } else {
+      await firestore.setDoc(firestore.doc(db, col, id), payload);
+    }
+  };
+
+  const syncDoc = (col: string, id: string, data: object, merge = false) => {
+    syncDocStrict(col, id, data, merge).catch((err) => {
+      console.error(`[HIMA K3] Firestore sync failed for ${col}/${id}:`, err);
+    });
   };
 
   const removeDoc = (col: string, id: string) => {
@@ -267,20 +308,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     removeDoc('prokers', id);
   };
 
-  const saveNewsArticle = (article: NewsArticle) => {
+  const saveNewsArticle = async (article: NewsArticle): Promise<void> => {
+    await syncDocStrict('news', article.id, article);
     setNews((prev) => {
       const exists = prev.some((n) => n.id === article.id);
-      const next = exists
+      return exists
         ? prev.map((n) => (n.id === article.id ? article : n))
         : [article, ...prev];
-      syncDoc('news', article.id, article);
-      return next;
     });
   };
 
   const deleteNewsArticle = (id: string) => {
     setNews((prev) => prev.filter((n) => n.id !== id));
     removeDoc('news', id);
+  };
+
+  const addGalleryItem = (item: Omit<GalleryItem, 'id' | 'order'>) => {
+    setGallery((prev) => {
+      const next: GalleryItem = {
+        ...item,
+        id: `gal-${Date.now()}`,
+        order: prev.length,
+      };
+      const updated = item.featured
+        ? [next, ...prev.map((g, i) => ({ ...g, featured: false, order: i + 1 }))]
+        : [...prev, next];
+      if (item.featured) {
+        updated.forEach((g) => syncDoc('gallery', g.id, g));
+      } else {
+        syncDoc('gallery', next.id, next);
+      }
+      return updated;
+    });
+  };
+
+  const updateGalleryItem = (id: string, patch: Partial<GalleryItem>) => {
+    setGallery((prev) =>
+      prev.map((g) => {
+        if (g.id !== id) return patch.featured ? { ...g, featured: false } : g;
+        const updated = { ...g, ...patch };
+        syncDoc('gallery', id, updated, true);
+        return updated;
+      })
+    );
+  };
+
+  const deleteGalleryItem = (id: string) => {
+    setGallery((prev) => prev.filter((g) => g.id !== id));
+    removeDoc('gallery', id);
+  };
+
+  const setFeaturedGalleryItem = (id: string) => {
+    setGallery((prev) => {
+      const target = prev.find((g) => g.id === id);
+      if (!target) return prev;
+      const rest = prev.filter((g) => g.id !== id);
+      const next = [
+        { ...target, featured: true, order: 0 },
+        ...rest.map((g, idx) => ({ ...g, featured: false, order: idx + 1 })),
+      ];
+      next.forEach((g) => syncDoc('gallery', g.id, g));
+      return next;
+    });
   };
 
   const createTicket: AppContextValue['createTicket'] = (type, data) => {
@@ -408,6 +497,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         news,
         saveNewsArticle,
         deleteNewsArticle,
+        gallery,
+        addGalleryItem,
+        updateGalleryItem,
+        deleteGalleryItem,
+        setFeaturedGalleryItem,
         tickets,
         createTicket,
         updateTicket,

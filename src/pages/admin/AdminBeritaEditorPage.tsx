@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, CheckCircle, UploadSimple } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
+import { compressImageToDataUrl } from '../../lib/compressImage';
 import { sanitizeArticleHtml, stripHtmlToText } from '../../lib/sanitizeHtml';
 import type { NewsArticle } from '../../types';
 
@@ -35,6 +36,10 @@ export function AdminBeritaEditorPage() {
   const [contentHtml, setContentHtml] = useState(() => articleToInitialHtml(existing));
   const [previewMode, setPreviewMode] = useState(false);
   const [publishedSlug, setPublishedSlug] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverInfo, setCoverInfo] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   // Quote inserter state
   const [showQuoteBox, setShowQuoteBox] = useState(false);
@@ -129,58 +134,84 @@ export function AdminBeritaEditorPage() {
     setShowLinkBox(false);
   };
 
-  const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setCoverUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
+    setSaveError('');
+    setUploadingCover(true);
+    setCoverInfo('Mengompres foto agar cepat dimuat...');
+    try {
+      const compressed = await compressImageToDataUrl(file, {
+        maxWidth: 1280,
+        maxHeight: 960,
+        maxBytes: 420_000,
+      });
+      setCoverUrl(compressed);
+      const kb = Math.round((compressed.length * 0.75) / 1024);
+      setCoverInfo(`Foto siap (~${kb} KB · HD)`);
+    } catch (err) {
+      setCoverInfo('');
+      setSaveError(
+        err instanceof Error ? err.message : 'Gagal memproses foto cover. Coba file JPG/PNG lain.'
+      );
+    } finally {
+      setUploadingCover(false);
+    }
   };
 
-  const handlePublish = (e: React.FormEvent) => {
+  const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    const rawHtml = editorRef.current ? editorRef.current.innerHTML : contentHtml;
-    const cleanHtml = sanitizeArticleHtml(rawHtml);
-    const plainText = stripHtmlToText(cleanHtml);
+    if (saving || uploadingCover) return;
+    setSaveError('');
+    setSaving(true);
 
-    const today = new Date();
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    const dateStr =
-      existing?.date ?? `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
+    try {
+      const rawHtml = editorRef.current ? editorRef.current.innerHTML : contentHtml;
+      const cleanHtml = sanitizeArticleHtml(rawHtml);
+      const plainText = stripHtmlToText(cleanHtml);
 
-    const article: NewsArticle = {
-      id: existing?.id ?? `news-${Date.now()}`,
-      slug,
-      title: title.trim() || 'Artikel Baru HIMA K3 UNAIR',
-      category,
-      department,
-      author,
-      date: dateStr,
-      excerpt: excerpt.trim() || plainText.slice(0, 150) || 'Berita terbaru HIMA K3 UNAIR.',
-      coverUrl,
-      paragraphs: plainText ? [plainText] : ['Isi artikel HIMA K3 UNAIR.'],
-      contentHtml: cleanHtml || '<p>Isi artikel HIMA K3 UNAIR.</p>',
-      status,
-      highlighted,
-    };
+      const today = new Date();
+      const months = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+      ];
+      const dateStr =
+        existing?.date ?? `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
 
-    saveNewsArticle(article);
-    setPublishedSlug(article.slug);
+      const article: NewsArticle = {
+        id: existing?.id ?? `news-${Date.now()}`,
+        slug,
+        title: title.trim() || 'Artikel Baru HIMA K3 UNAIR',
+        category,
+        department,
+        author,
+        date: dateStr,
+        excerpt: excerpt.trim() || plainText.slice(0, 150) || 'Berita terbaru HIMA K3 UNAIR.',
+        coverUrl,
+        paragraphs: plainText ? [plainText] : ['Isi artikel HIMA K3 UNAIR.'],
+        contentHtml: cleanHtml || '<p>Isi artikel HIMA K3 UNAIR.</p>',
+        status,
+        highlighted,
+      };
+
+      await saveNewsArticle(article);
+      setPublishedSlug(article.slug);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setSaveError(`Gagal menerbitkan berita: ${msg}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -214,13 +245,31 @@ export function AdminBeritaEditorPage() {
             )}
             <button
               type="submit"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0D0D0F] px-5 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+              disabled={saving || uploadingCover}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0D0D0F] px-5 py-2 text-[12px] font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span>{isEditing ? 'Simpan Perubahan' : 'Terbitkan Berita'}</span>
+              <span>
+                {saving
+                  ? 'Menyimpan...'
+                  : uploadingCover
+                    ? 'Memproses Foto...'
+                    : isEditing
+                      ? 'Simpan Perubahan'
+                      : 'Terbitkan Berita'}
+              </span>
               <ArrowUpRight size={14} />
             </button>
           </div>
         </div>
+
+        {saveError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] font-medium text-red-700"
+          >
+            {saveError}
+          </div>
+        )}
 
         {/* Cover Image 16:9 Dropzone */}
         <label className="relative flex h-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#F5F5F5] text-center">
@@ -237,7 +286,7 @@ export function AdminBeritaEditorPage() {
               Unggah Foto Cover Berita (16:9 · HD)
             </p>
             <p className="text-[12px] text-[#52525B]">
-              Klik untuk memilih PNG/JPG/WebP dari komputer Anda
+              {coverInfo || 'Klik untuk memilih PNG/JPG/WebP (otomatis dikompres agar cepat)'}
             </p>
           </div>
           <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
