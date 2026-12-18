@@ -1,18 +1,32 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, LockKey } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
 
 export function AdminLoginPage() {
-  const { loginAdmin, branding } = useApp();
+  const { loginAdmin, currentAdmin, authLoading, branding } = useApp();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  if (!authLoading && currentAdmin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    loginAdmin(email);
-    navigate('/admin/dashboard');
+    if (submitting) return;
+    setError('');
+    setSubmitting(true);
+    const result = await loginAdmin(email, password);
+    setSubmitting(false);
+    if (result.ok) {
+      navigate('/admin/dashboard', { replace: true });
+    } else {
+      setError(result.error ?? 'Email atau kata sandi tidak valid.');
+    }
   };
 
   return (
@@ -49,15 +63,25 @@ export function AdminLoginPage() {
           <div>
             <h2 className="text-[28px] font-semibold text-[#0D0D0F]">Masuk Portal Admin</h2>
             <p className="mt-1 text-[13px] text-[#52525B]">
-              Gunakan akun pengurus HIMA K3 UNAIR untuk mengakses dashboard.
+              Khusus akun pengurus HIMA K3 UNAIR yang sudah terdaftar.
             </p>
           </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] font-medium text-red-700"
+            >
+              {error}
+            </div>
+          )}
 
           <div>
             <label className="block text-[13px] font-medium text-[#0D0D0F]" htmlFor="adminloginpage-field-1">Email Pengurus</label>
             <input id="adminloginpage-field-1"
               required
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-2 h-11 w-full rounded-[10px] border border-[#E4E4E7] px-4 text-[13px] focus:border-brand-primary focus:outline-none"
@@ -69,6 +93,7 @@ export function AdminLoginPage() {
             <input id="adminloginpage-field-2"
               required
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-2 h-11 w-full rounded-[10px] border border-[#E4E4E7] px-4 text-[13px] focus:border-brand-primary focus:outline-none"
@@ -77,9 +102,10 @@ export function AdminLoginPage() {
 
           <button
             type="submit"
-            className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#0D0D0F] text-[13px] font-semibold text-white hover:opacity-90"
+            disabled={submitting}
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#0D0D0F] text-[13px] font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span>Masuk Dashboard</span>
+            <span>{submitting ? 'Memverifikasi...' : 'Masuk Dashboard'}</span>
             <ArrowUpRight size={14} />
           </button>
         </form>

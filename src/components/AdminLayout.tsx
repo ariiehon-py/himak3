@@ -16,7 +16,7 @@ import { useApp } from '../context/AppContext';
 import { EDITORIAL_EASE, PageTransition } from './MotionPrimitives';
 
 export function AdminLayout() {
-  const { currentAdmin, logoutAdmin, tickets } = useApp();
+  const { currentAdmin, authLoading, logoutAdmin, tickets } = useApp();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -27,6 +27,14 @@ export function AdminLayout() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white text-[13px] font-medium text-[#52525B]">
+        Memverifikasi sesi admin...
+      </div>
+    );
+  }
 
   if (!currentAdmin) {
     return <Navigate to="/admin/login" replace />;

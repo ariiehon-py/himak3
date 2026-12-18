@@ -22,6 +22,7 @@ export interface FirebaseBundle {
   app: FirebaseApp;
   db: Firestore;
   auth: Auth;
+  authMod: typeof import('firebase/auth');
   analytics: Analytics | null;
   firestore: typeof import('firebase/firestore');
 }
@@ -51,7 +52,7 @@ export function getFirebase(): Promise<FirebaseBundle | null> {
       } catch {
         // Ignore Analytics initialization errors when blocked by privacy extensions
       }
-      return { app, db, auth, analytics, firestore: firestoreMod };
+      return { app, db, auth, authMod, analytics, firestore: firestoreMod };
     });
   }
   return cachedPromise;

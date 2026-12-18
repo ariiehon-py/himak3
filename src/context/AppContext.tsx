@@ -53,8 +53,9 @@ interface AppContextValue {
   updateOprecStatus: (id: string, status: OprecApplicant['status']) => void;
   adminUsers: AdminUser[];
   currentAdmin: AdminUser | null;
-  loginAdmin: (email: string) => boolean;
-  logoutAdmin: () => void;
+  authLoading: boolean;
+  loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logoutAdmin: () => Promise<void>;
   firebaseActive: boolean;
 }
 
@@ -109,9 +110,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     loadLocal('hk3_oprec_v2', INITIAL_OPREC_APPLICANTS)
   );
   const [adminUsers] = useState<AdminUser[]>(INITIAL_ADMIN_USERS);
-  const [currentAdmin, setCurrentAdmin] = useState<AdminUser | null>(() =>
-    loadLocal<AdminUser | null>('hk3_admin_session', null)
-  );
+  const [currentAdmin, setCurrentAdmin] = useState<AdminUser | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(isFirebaseConfigured);
 
   // Inject dynamic CSS variables whenever branding changes
   useEffect(() => {
@@ -153,7 +153,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     getFirebase().then((fb) => {
       if (!fb || !active) return;
-      const { db, firestore } = fb;
+      const { db, firestore, auth, authMod } = fb;
+
+      // Keep admin session strictly synced with Firebase Authentication
+      unsubs.push(
+        authMod.onAuthStateChanged(auth, (fbUser) => {
+          if (!active) return;
+          if (fbUser && fbUser.email) {
+            const matched = INITIAL_ADMIN_USERS.find(
+              (u) => u.email.toLowerCase() === fbUser.email!.toLowerCase()
+            );
+            setCurrentAdmin(
+              matched ?? {
+                id: fbUser.uid,
+                name: fbUser.displayName || fbUser.email.split('@')[0] || 'Admin HIMA K3',
+                email: fbUser.email,
+                role: 'Super Admin',
+                dept: 'Medinfo',
+              }
+            );
+          } else {
+            setCurrentAdmin(null);
+            try {
+              localStorage.removeItem('hk3_admin_session');
+            } catch {
+              // ignore
+            }
+          }
+          setAuthLoading(false);
+        })
+      );
 
       unsubs.push(
         firestore.onSnapshot(
@@ -462,23 +491,95 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const loginAdmin = (email: string) => {
-    const found =
-      adminUsers.find((u) => u.email.toLowerCase() === email.toLowerCase()) ?? {
-        id: 'u-custom',
-        name: email.split('@')[0] || 'Admin Medinfo',
-        email,
-        role: 'Super Admin' as const,
-        dept: 'Medinfo' as const,
+  const loginAdmin = async (
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      return { ok: false, error: 'Email dan kata sandi wajib diisi.' };
+    }
+
+    if (!isFirebaseConfigured) {
+      return {
+        ok: false,
+        error: 'Layanan autentikasi belum terkonfigurasi. Hubungi tim Medinfo.',
       };
-    setCurrentAdmin(found);
-    localStorage.setItem('hk3_admin_session', JSON.stringify(found));
-    return true;
+    }
+
+    try {
+      const fb = await getFirebase();
+      if (!fb) {
+        return { ok: false, error: 'Gagal menghubungkan ke server autentikasi.' };
+      }
+
+      const cred = await fb.authMod.signInWithEmailAndPassword(fb.auth, cleanEmail, password);
+      const fbUser = cred.user;
+      const matched = adminUsers.find(
+        (u) => u.email.toLowerCase() === (fbUser.email ?? cleanEmail).toLowerCase()
+      );
+      setCurrentAdmin(
+        matched ?? {
+          id: fbUser.uid,
+          name: fbUser.displayName || (fbUser.email ?? cleanEmail).split('@')[0] || 'Admin HIMA K3',
+          email: fbUser.email ?? cleanEmail,
+          role: 'Super Admin',
+          dept: 'Medinfo',
+        }
+      );
+      return { ok: true };
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/user-not-found' ||
+        code === 'auth/wrong-password'
+      ) {
+        return {
+          ok: false,
+          error: 'Email belum terdaftar sebagai admin atau kata sandi salah.',
+        };
+      }
+      if (code === 'auth/invalid-email') {
+        return { ok: false, error: 'Format alamat email tidak valid.' };
+      }
+      if (code === 'auth/too-many-requests') {
+        return {
+          ok: false,
+          error: 'Terlalu banyak percobaan gagal. Coba lagi beberapa menit lagi.',
+        };
+      }
+      if (code === 'auth/user-disabled') {
+        return { ok: false, error: 'Akun admin ini sedang dinonaktifkan.' };
+      }
+      if (code === 'auth/operation-not-allowed') {
+        return {
+          ok: false,
+          error: 'Login Email/Password belum diaktifkan di Firebase Authentication.',
+        };
+      }
+      return { ok: false, error: 'Gagal masuk. Periksa koneksi internet dan coba lagi.' };
+    }
   };
 
-  const logoutAdmin = () => {
+  const logoutAdmin = async (): Promise<void> => {
+    try {
+      const fb = await getFirebase();
+      if (fb) {
+        await fb.authMod.signOut(fb.auth);
+      }
+    } catch {
+      // ignore signOut errors
+    }
     setCurrentAdmin(null);
-    localStorage.removeItem('hk3_admin_session');
+    try {
+      localStorage.removeItem('hk3_admin_session');
+    } catch {
+      // ignore
+    }
   };
 
   return (
@@ -510,6 +611,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateOprecStatus,
         adminUsers,
         currentAdmin,
+        authLoading,
         loginAdmin,
         logoutAdmin,
         firebaseActive: isFirebaseConfigured,
