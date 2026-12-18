@@ -16,6 +16,11 @@ const ROUTE_META: Record<string, SeoMeta> = {
     description:
       'Website resmi HIMA D-IV Keselamatan dan Kesehatan Kerja (K3) Fakultas Vokasi Universitas Airlangga — Kabinet Adyanala 2026.',
   },
+  '/berita': {
+    title: 'Berita & Publikasi — HIMA K3 UNAIR',
+    description:
+      'Arsip liputan kegiatan, publikasi keilmuan K3, prestasi mahasiswa, dan pengumuman resmi HIMA D-IV K3 Universitas Airlangga.',
+  },
   '/proker': {
     title: 'Program Kerja & Agenda — HIMA K3 UNAIR',
     description:

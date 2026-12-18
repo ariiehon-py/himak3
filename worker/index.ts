@@ -1,4 +1,9 @@
+interface AssetsBinding {
+  fetch(input: Request | string, init?: RequestInit): Promise<Response>;
+}
+
 interface Env {
+  ASSETS?: AssetsBinding;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   TELEGRAM_TOPIC_MEDINFO?: string;
@@ -29,9 +34,46 @@ interface NotifyPayload {
   cvLink?: string;
 }
 
+interface FirestoreNewsDoc {
+  fields?: {
+    slug?: { stringValue?: string };
+    title?: { stringValue?: string };
+    excerpt?: { stringValue?: string };
+    coverUrl?: { stringValue?: string };
+    status?: { stringValue?: string };
+  };
+  updateTime?: string;
+}
+
+const SITE_ORIGIN = 'https://hima.k3unair.com';
+const FIRESTORE_NEWS_API =
+  'https://firestore.googleapis.com/v1/projects/inspeksi-341a8/databases/(default)/documents/news?pageSize=100';
+
+const STATIC_SITEMAP_PATHS: { path: string; changefreq: string; priority: string }[] = [
+  { path: '/', changefreq: 'weekly', priority: '1.0' },
+  { path: '/berita', changefreq: 'daily', priority: '0.9' },
+  { path: '/proker', changefreq: 'weekly', priority: '0.9' },
+  { path: '/pengurus', changefreq: 'monthly', priority: '0.9' },
+  { path: '/internal/bank-materi', changefreq: 'monthly', priority: '0.8' },
+  { path: '/internal/pengaduan', changefreq: 'monthly', priority: '0.8' },
+  { path: '/internal/req-desain', changefreq: 'monthly', priority: '0.7' },
+  { path: '/internal/oprec', changefreq: 'weekly', priority: '0.8' },
+  { path: '/eksternal/medpart', changefreq: 'monthly', priority: '0.8' },
+  { path: '/eksternal/stuban', changefreq: 'monthly', priority: '0.8' },
+  { path: '/cek-status', changefreq: 'monthly', priority: '0.7' },
+];
+
 function esc(val?: string): string {
   if (!val) return '—';
   return val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function escAttr(val: string): string {
+  return val
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function resolveTopicId(payload: NotifyPayload, env: Env): number | undefined {
@@ -69,7 +111,7 @@ function buildMessage(payload: NotifyPayload): string {
       `<b>Pilihan 2:</b> ${esc(payload.pilihan2)}`,
       `<b>Berkas Drive:</b> ${esc(payload.cvLink)}`,
       ``,
-      `🔗 <a href="https://hima.k3unair.com/admin/oprec">Buka Portal Oprec Admin</a>`,
+      `🔗 <a href="${SITE_ORIGIN}/admin/oprec">Buka Portal Oprec Admin</a>`,
     ].join('\n');
   }
 
@@ -109,8 +151,137 @@ function buildMessage(payload: NotifyPayload): string {
     }
   }
 
-  lines.push(``, `🔗 <a href="https://hima.k3unair.com/admin/layanan">Kelola di Portal Admin</a>`);
+  lines.push(``, `🔗 <a href="${SITE_ORIGIN}/admin/layanan">Kelola di Portal Admin</a>`);
   return lines.join('\n');
+}
+
+async function fetchPublishedNews(): Promise<FirestoreNewsDoc[]> {
+  try {
+    const res = await fetch(FIRESTORE_NEWS_API, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { documents?: FirestoreNewsDoc[] };
+    return (json.documents ?? []).filter(
+      (doc) => doc.fields?.status?.stringValue === 'Terbit Publik' && doc.fields?.slug?.stringValue
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function handleDynamicSitemap(): Promise<Response> {
+  const today = new Date().toISOString().slice(0, 10);
+  const articles = await fetchPublishedNews();
+
+  const staticEntries = STATIC_SITEMAP_PATHS.map(
+    (item) => `  <url>
+    <loc>${SITE_ORIGIN}${item.path}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${item.changefreq}</changefreq>
+    <priority>${item.priority}</priority>
+  </url>`
+  );
+
+  const newsEntries = articles.map((doc) => {
+    const slug = encodeURIComponent(doc.fields?.slug?.stringValue ?? '');
+    const lastmod = (doc.updateTime ?? today).slice(0, 10);
+    return `  <url>
+    <loc>${SITE_ORIGIN}/berita/${slug}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+  });
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...staticEntries, ...newsEntries].join('\n')}
+</urlset>
+`;
+
+  return new Response(xml, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=1800',
+    },
+  });
+}
+
+async function handleNewsOgHtml(request: Request, env: Env, slug: string): Promise<Response> {
+  if (!env.ASSETS) {
+    return new Response('Assets binding not configured', { status: 500 });
+  }
+
+  const baseRes = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url)));
+  if (!baseRes.ok) return baseRes;
+
+  const articles = await fetchPublishedNews();
+  const match = articles.find((doc) => doc.fields?.slug?.stringValue === slug);
+  if (!match) return baseRes;
+
+  const title = `${match.fields?.title?.stringValue || 'Berita'} — HIMA K3 UNAIR`;
+  const desc =
+    match.fields?.excerpt?.stringValue ||
+    'Berita dan publikasi resmi HIMA D-IV K3 Universitas Airlangga.';
+  const rawCover = match.fields?.coverUrl?.stringValue || '';
+  const ogImage = /^https?:\/\//i.test(rawCover)
+    ? rawCover
+    : `${SITE_ORIGIN}/images/kabinet-hero.jpeg`;
+  const canonical = `${SITE_ORIGIN}/berita/${encodeURIComponent(slug)}`;
+
+  let html = await baseRes.text();
+  html = html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escAttr(title)}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/>/i,
+      `<meta name="description" content="${escAttr(desc)}" />`
+    )
+    .replace(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/i,
+      `<link rel="canonical" href="${escAttr(canonical)}" />`
+    )
+    .replace(
+      /<meta\s+property="og:type"\s+content="[^"]*"\s*\/>/i,
+      `<meta property="og:type" content="article" />`
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/i,
+      `<meta property="og:title" content="${escAttr(title)}" />`
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/i,
+      `<meta property="og:description" content="${escAttr(desc)}" />`
+    )
+    .replace(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/i,
+      `<meta property="og:url" content="${escAttr(canonical)}" />`
+    )
+    .replace(
+      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/>/i,
+      `<meta property="og:image" content="${escAttr(ogImage)}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/i,
+      `<meta name="twitter:title" content="${escAttr(title)}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/i,
+      `<meta name="twitter:description" content="${escAttr(desc)}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/>/i,
+      `<meta name="twitter:image" content="${escAttr(ogImage)}" />`
+    );
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+    },
+  });
 }
 
 export default {
@@ -160,6 +331,21 @@ export default {
           headers: { 'Content-Type': 'application/json' },
         });
       }
+    }
+
+    if (url.pathname === '/sitemap.xml' && request.method === 'GET') {
+      return handleDynamicSitemap();
+    }
+
+    if (url.pathname.startsWith('/berita/') && request.method === 'GET') {
+      const slug = decodeURIComponent(url.pathname.replace('/berita/', '').replace(/\/$/, ''));
+      if (slug) {
+        return handleNewsOgHtml(request, env, slug);
+      }
+    }
+
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
     }
 
     return new Response('Not Found', { status: 404 });

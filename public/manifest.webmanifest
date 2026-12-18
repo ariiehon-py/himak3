@@ -1,0 +1,18 @@
+{
+  "name": "HIMA K3 UNAIR — Kabinet Adyanala 2026",
+  "short_name": "HIMA K3",
+  "description": "Website resmi HIMA D-IV Keselamatan dan Kesehatan Kerja (K3) Universitas Airlangga — Kabinet Adyanala 2026.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0369A1",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/logos/Hima.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,8 +1,30 @@
+import { ArrowUpRight } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
+import { downloadExcelCsv } from '../../lib/exportCsv';
 import type { OprecApplicant } from '../../types';
 
 export function AdminOprecPage() {
   const { branding, updateBranding, oprecApplicants, updateOprecStatus, adminUsers } = useApp();
+
+  const handleExportOprec = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    downloadExcelCsv(
+      `rekap-oprec-himak3-${today}.csv`,
+      ['Nama', 'NIM', 'Angkatan', 'WhatsApp', 'Pilihan 1', 'Pilihan 2', 'Link Berkas', 'Motivasi', 'Status', 'Waktu Daftar'],
+      oprecApplicants.map((a) => [
+        a.name,
+        a.nim,
+        a.angkatan,
+        a.whatsapp,
+        a.pilihan1,
+        a.pilihan2,
+        a.cvLink,
+        a.motivation,
+        a.status,
+        a.createdAt,
+      ])
+    );
+  };
 
   return (
     <div className="space-y-8 p-6 lg:p-10">
@@ -35,8 +57,19 @@ export function AdminOprecPage() {
 
       {/* Applicants */}
       <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
-        <div className="border-b border-[#E4E4E7] bg-[#F5F5F5] px-6 py-3.5 text-[13px] font-semibold text-[#0D0D0F]">
-          Daftar Pendaftar Oprec ({oprecApplicants.length})
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#F5F5F5] px-6 py-3.5">
+          <span className="text-[13px] font-semibold text-[#0D0D0F]">
+            Daftar Pendaftar Oprec ({oprecApplicants.length})
+          </span>
+          <button
+            type="button"
+            disabled={oprecApplicants.length === 0}
+            onClick={handleExportOprec}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0D0D0F] hover:bg-[#0D0D0F] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span>Export Excel (.csv)</span>
+            <ArrowUpRight size={13} />
+          </button>
         </div>
         <div className="divide-y divide-[#E4E4E7]">
           {oprecApplicants.length > 0 ? (

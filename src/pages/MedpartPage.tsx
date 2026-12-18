@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle, FolderOpen, UploadSimple } from '@phosphor-icons/react';
 import { useApp } from '../context/AppContext';
 import { SOP_MEDPART_URL } from '../data/seedData';
+import { compressImageToDataUrl } from '../lib/compressImage';
 import { useGsapAnimations } from '../components/MotionPrimitives';
 import type { ServiceTicket } from '../types';
 
@@ -24,17 +25,22 @@ export function MedpartPage() {
   const [posterFileName, setPosterFileName] = useState('');
   const [created, setCreated] = useState<ServiceTicket | null>(null);
 
-  const handlePosterFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePosterFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setPosterFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPosterDataUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setPosterFileName(`Mengompres ${file.name}...`);
+    try {
+      const compressed = await compressImageToDataUrl(file, {
+        maxWidth: 1200,
+        maxHeight: 1500,
+        maxBytes: 380_000,
+      });
+      setPosterDataUrl(compressed);
+      const kb = Math.round((compressed.length * 0.75) / 1024);
+      setPosterFileName(`${file.name} (~${kb} KB · siap kirim)`);
+    } catch {
+      setPosterFileName('Gagal membaca file gambar. Coba JPG/PNG lain.');
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {

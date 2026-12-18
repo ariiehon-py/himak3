@@ -13,8 +13,14 @@ import { HomePage } from './pages/HomePage';
 const AdminLayout = lazy(() =>
   import('./components/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
+const BeritaPage = lazy(() =>
+  import('./pages/BeritaPage').then((m) => ({ default: m.BeritaPage }))
+);
 const NewsDetailPage = lazy(() =>
   import('./pages/NewsDetailPage').then((m) => ({ default: m.NewsDetailPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
 const ProkerPage = lazy(() =>
   import('./pages/ProkerPage').then((m) => ({ default: m.ProkerPage }))
@@ -104,6 +110,7 @@ export default function App() {
             <Routes>
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/berita" element={<BeritaPage />} />
                 <Route path="/berita/:slug" element={<NewsDetailPage />} />
                 <Route path="/proker" element={<ProkerPage />} />
                 <Route path="/pengurus" element={<PengurusPage />} />
@@ -114,6 +121,7 @@ export default function App() {
                 <Route path="/eksternal/medpart" element={<MedpartPage />} />
                 <Route path="/eksternal/stuban" element={<StubanPage />} />
                 <Route path="/cek-status" element={<CekStatusPage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Route>
 
               <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -127,8 +135,6 @@ export default function App() {
                 <Route path="branding" element={<AdminBrandingPage />} />
                 <Route path="oprec" element={<AdminOprecPage />} />
               </Route>
-
-              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

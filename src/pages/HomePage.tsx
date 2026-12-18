@@ -921,7 +921,7 @@ export function HomePage() {
             </h2>
           </div>
           <Link
-            to="/proker"
+            to="/berita"
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#F5F5F5] px-5 py-2.5 text-[13px] font-medium text-[#0D0D0F] transition-colors hover:bg-[#E4E4E7]/60"
           >
             <span>Lihat Semua Berita</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, Copy, X } from '@phosphor-icons/react';
 import { useApp } from '../../context/AppContext';
+import { downloadExcelCsv } from '../../lib/exportCsv';
 import type { ServiceTicket, TicketStatus, TicketType } from '../../types';
 
 const TABS: { key: 'ALL' | TicketType; label: string }[] = [
@@ -46,13 +47,49 @@ export function AdminLayananPage() {
     setTimeout(() => setSavedToast(''), 3000);
   };
 
+  const handleExportTickets = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const suffix = tab === 'ALL' ? 'semua' : tab.toLowerCase();
+    downloadExcelCsv(
+      `rekap-layanan-${suffix}-${today}.csv`,
+      ['Kode Resi', 'Kategori', 'Judul', 'Pemohon', 'Instansi/Unit', 'WhatsApp', 'Target Tanggal', 'Status', 'PJ', 'Catatan Admin', 'Tautan Berkas', 'Waktu Masuk'],
+      filtered.map((tk) => [
+        tk.code,
+        tk.type,
+        tk.title,
+        tk.requester,
+        tk.organization,
+        tk.whatsapp || '',
+        tk.targetDate || '',
+        tk.status,
+        tk.pjName || '',
+        tk.adminNote,
+        tk.driveLink || tk.sopLink || '',
+        tk.createdAt,
+      ])
+    );
+  };
+
   return (
     <div className="grid min-h-screen xl:grid-cols-12">
       <div className="p-6 lg:p-8 xl:col-span-8">
-        <h1 className="text-[26px] font-semibold text-[#0D0D0F]">Manajemen Layanan</h1>
-        <p className="mt-1 text-[13px] text-[#52525B]">
-          Kelola status tiket masuk, ubah progres, dan kirim catatan ke pemohon secara real-time.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-[26px] font-semibold text-[#0D0D0F]">Manajemen Layanan</h1>
+            <p className="mt-1 text-[13px] text-[#52525B]">
+              Kelola status tiket masuk, ubah progres, dan kirim catatan ke pemohon secara real-time.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={handleExportTickets}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-white px-4 py-2 text-[12px] font-semibold text-[#0D0D0F] transition-colors hover:bg-[#0D0D0F] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span>Export Excel ({filtered.length})</span>
+            <ArrowUpRight size={13} />
+          </button>
+        </div>
 
         <div className="mt-6 flex flex-wrap gap-2">
           {TABS.map((t) => (
