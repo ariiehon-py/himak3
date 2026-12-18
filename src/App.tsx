@@ -6,6 +6,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Preloader } from './components/Preloader';
 import { ScrollProgressBar, SmoothScroll } from './components/SmoothScroll';
+import { SeoManager } from './components/SeoManager';
 import { PageTransition } from './components/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
 
@@ -97,6 +98,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <AppProvider>
         <BrowserRouter>
+          <SeoManager />
           <SmoothScroll />
           <Suspense fallback={<RouteFallback />}>
             <Routes>
